@@ -3,7 +3,7 @@
 <head>
     <link rel="icon" type="image/png" href="https://cdn.bndlyr.com/s3hshyt57djjkfbu/_assets/favicon_4.png">
     <meta charset="UTF-8">
-    <title>UNIR — Rede de Autocarros</title>
+    <title>UNIR - Rede de Autocarros</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
@@ -15,14 +15,10 @@
             --border2: #2e3138;
             --text:    #f0f1f5;
             --muted:   #9098a8;
-            --muted2:  #9098a8;
             --panel-w: 360px;
             --c-blue:   #187ec2;
-            --c-yellow: #fcd116;
             --c-green:  #00ac00;
             --c-red:    #ff0000;
-            --c-orange: #ff7900;
-            --c-purple: #a347ff;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         button, input, select, textarea { font-family: inherit; }
@@ -106,7 +102,7 @@
         #variant-btns { display: flex; flex-wrap: wrap; gap: 5px; }
         .vbtn {
             background: var(--bg);
-            color: var(--muted2);
+            color: var(--muted);
             border: 1px solid var(--border2);
             border-radius: 5px;
             padding: 4px 10px;
@@ -175,10 +171,10 @@
         #stops-btn.active { border-color: var(--c-blue); box-shadow: 0 0 15px rgba(26,126,200,0.2); }
         #stale-warning {
             position: absolute;
-            top: 80px; /* just below the #dashboard box */
+            top: 80px;
             right: 10px;
             max-width: calc(100vw - 20px);
-            z-index: 1400; /* below the sidebar and side panels (1500) */
+            z-index: 1400;
             display: none;
             align-items: flex-start;
             gap: 9px;
@@ -193,14 +189,13 @@
         #stale-warning.visible { display: flex; }
         #stale-warning svg { flex-shrink: 0; margin-top: 1px; stroke: var(--c-red); }
         #stale-warning-title { font-weight: 400; font-size: 16px; margin-bottom: 2px; }
-        #stale-warning-sub { color: var(--muted2); font-size: 11px; line-height: 1.4; }
+        #stale-warning-sub { color: var(--muted); font-size: 11px; line-height: 1.4; }
         #stale-warning-close {
             position: absolute; top: 8px; right: 8px;
             background: none; border: none; color: var(--muted);
             cursor: pointer; font-size: 13px; padding: 2px 4px; line-height: 1;
         }
         #stale-warning-close:hover { color: var(--text); }
-        /* variant without a time line: center icon + title vertically */
         #stale-warning.no-time { align-items: center; }
         #stale-warning.no-time svg { margin-top: 0; }
         #stale-warning.no-time #stale-warning-title { margin-bottom: 0; }
@@ -285,7 +280,7 @@
         .bus-panel-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.5); flex-shrink: 0; }
         .bus-panel-id { font-size: 12px; font-weight: 700; color: var(--text); flex: 1; }
         .bus-panel-nextstop::before { content: '⬦ '; font-size: 9px; color: var(--muted); }
-        #stop-panel-badge { background: var(--border2); color: var(--muted2); }
+        #stop-panel-badge { background: var(--border2); color: var(--muted); }
         #stop-panel-close, #bus-panel-close, #stop-panel-reload {
             background: none; border: none; color: var(--muted); cursor: pointer;
             font-size: 13px; padding: 2px 4px; flex-shrink: 0; line-height: 1;
@@ -297,6 +292,7 @@
         .stop-arrival-time { font-size: 12px; font-weight: 700; color: var(--c-blue); flex-shrink: 0; }
         .stop-arrival-time-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
         .stop-arrival-delay { font-size: 9px; font-weight: 600; line-height: 1; }
+        .stop-arrival-row.sched .stop-arrival-time { color: var(--muted); }
         .panel-info-col { flex: 1; min-width: 0; }
         .retry-btn {
             margin-left: 8px;
@@ -315,7 +311,7 @@
         }
         .stop-arrival-badge { display: flex; flex-shrink: 0; }
         .bus-popup-badge { display: inline-flex; padding: 0 6px; vertical-align: middle; background-color: var(--bus-color); }
-        .bus-popup-dir { color: var(--muted2); font-weight: 600; }
+        .bus-popup-dir { color: var(--muted); font-weight: 600; }
         .bus-popup-id { color: var(--muted); font-size: 11px; }
         .route-endpoint, #bus-panel-title, #stop-panel-name, .bus-panel-nextstop, .stop-arrival-dest {
             overflow: hidden;
@@ -324,7 +320,7 @@
         }
         .route-endpoint { font-size: 12px; color: var(--text); font-weight: 600; line-height: 1.3; min-width: 0; flex-shrink: 1; }
         #bus-panel-title, #stop-panel-name { font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.3; }
-        .bus-panel-nextstop { font-size: 10px; color: var(--muted2); margin-top: 1px; }
+        .bus-panel-nextstop { font-size: 10px; color: var(--muted); margin-top: 1px; }
         .stop-arrival-dest { font-size: 11px; color: var(--text); flex: 1; min-width: 0; }
         .clickable { cursor: pointer; }
     </style>
@@ -356,7 +352,7 @@
     <div id="route-list"></div>
 </div>
 <div id="bus-panel" class="side-panel">
-    <div id="bus-panel-header" class="side-panel-header">
+    <div class="side-panel-header">
         <div id="bus-panel-badge" class="side-panel-badge"></div>
         <div class="panel-info-col">
             <div id="bus-panel-title"></div>
@@ -369,7 +365,7 @@
     </div>
 </div>
 <div id="stop-panel" class="side-panel">
-    <div id="stop-panel-header" class="side-panel-header">
+    <div class="side-panel-header">
         <div id="stop-panel-badge" class="side-panel-badge"></div>
         <div class="panel-info-col">
             <div id="stop-panel-name"></div>
@@ -399,7 +395,7 @@
     <button id="stale-warning-close" title="Fechar">✕</button>
 </div>
 <div class="gps-button" id="stops-btn" title="Mostrar paragens">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="10" r="3"></circle>
         <path d="M12 21s-7-7.5-7-12a7 7 0 0 1 14 0c0 4.5-7 12-7 12z"></path>
     </svg>
@@ -454,8 +450,8 @@ L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{
 }).addTo(map);
 new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(document.getElementById('map'));
 let isZooming    = false;
-const routeFullCache = {};
-const routeStopsCache = {};
+const routeFullInflight = {};
+const routeStops = {};
 let currentRouteLayer = null;
 let stopLayers        = [];
 let selectedLine      = null;
@@ -474,6 +470,7 @@ function closeStopPanel() {
     stopPanel.classList.remove('visible');
     clearInterval(_stopRefreshTimer);
     _stopRefreshTimer = null;
+    _currentStop = null;
 }
 map.on('zoomstart', () => { isZooming = true; });
 map.on('zoomend',   () => { isZooming = false; });
@@ -493,9 +490,41 @@ document.getElementById('gps-btn').addEventListener('click', () => {
     if (userPos) map.flyTo(userPos, 16, { duration: 1.5 });
     else alert('A aguardar sinal GPS...');
 });
-const PROXY_BASE = 'https://stcp-proxy.npeixoto2007.workers.dev';
+const PROXY_BASE = 'https://unir-proxy.nunoptx.workers.dev'.replace(/\/+$/, '');
 const API_OPERATOR = 'unir';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const noCacheFetch = (url, opts = {}) => fetch(url, { cache: 'no-store', ...opts });
 const api = (path, params = {}) => { const u = new URL(PROXY_BASE + path); u.searchParams.set('operator', API_OPERATOR); for (const [k,v] of Object.entries(params)) if (v !== undefined && v !== null) u.searchParams.set(k, v); return u.toString(); };
+const CACHE_TTL = {
+    routesList: 6 * 60 * 60 * 1000,
+    routeShape: 24 * 60 * 60 * 1000,
+    routeStops: 24 * 60 * 60 * 1000,
+    stopsList:  24 * 60 * 60 * 1000,
+    schedule:   30 * 60 * 1000,
+    failure:    10 * 1000
+};
+const cacheTable = new Map();
+function cached(kind, key, loader, retryFailed = false) {
+    const id = `${kind}|${key}`;
+    const now = Date.now();
+    const hit = cacheTable.get(id);
+    if (hit && hit.expires > now && !(hit.failed && retryFailed)) return hit.promise;
+    if (cacheTable.size > 200) for (const [k, e] of cacheTable) if (e.expires <= now) cacheTable.delete(k);
+    const entry = { kind, key, failed: false, expires: now + CACHE_TTL[kind], promise: null };
+    entry.promise = loader().catch(err => {
+        entry.failed = true;
+        entry.expires = Date.now() + CACHE_TTL.failure;
+        throw err;
+    });
+    cacheTable.set(id, entry);
+    return entry.promise;
+}
+window.cacheStats = () => console.table([...cacheTable.values()].map(e => ({
+    kind: e.kind, key: e.key, status: e.failed ? 'failed' : 'ok',
+    expiresInSec: Math.max(0, Math.round((e.expires - Date.now()) / 1000))
+})));
+const fetchJson = (url) => fetch(url, { signal: AbortSignal.timeout(15000) })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)));
 
 function routeIdFor(line) {
     const value = String(line || '');
@@ -505,7 +534,7 @@ function routeIdFor(line) {
         if (variant) return variant.id;
         return value;
     }
-    return routeIdMap[value] || value;
+    return value;
 }
 const routeIdMap = {};
 const routeVariants = {};
@@ -521,96 +550,91 @@ function unpackCoords(data) {
         return [Number(p.shape_pt_lat ?? p.lat ?? p.stop_lat), Number(p.shape_pt_lon ?? p.lon ?? p.lng ?? p.stop_lon)];
     }).filter(p => p.every(Number.isFinite));
 }
-async function fetchRouteFull(line, directionId, routeIdOverride = null) {
+const parseStops = raw => (raw || []).map(s => ({ id: s.stop_id || s.stopId, name: s.stop_name || s.stopName || s.name, lat: Number(s.stop_lat ?? s.lat), lng: Number(s.stop_lon ?? s.lon ?? s.lng) })).filter(s => s.name && Number.isFinite(s.lat) && Number.isFinite(s.lng));
+const getRouteShape    = (rid, dir, retry = false) => cached('routeShape', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/shape`, { direction: dir })), retry);
+const getRouteStopsRaw = (rid, dir, retry = false) => cached('routeStops', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/stops`, { direction: dir })), retry);
+async function fetchRouteFull(line, directionId, routeIdOverride = null, retry = false) {
     const ridValue = routeIdOverride || routeIdFor(line);
     const key = `${ridValue}_${directionId}`;
-    if (routeFullCache[key]) return routeFullCache[key];
+    if (routeFullInflight[key]) return routeFullInflight[key];
     const promise = (async () => {
-        const rid = encodeURIComponent(ridValue);
-        const [shapeResponse, stopsResponse] = await Promise.all([
-            fetch(api(`/route/${rid}/shape`, { direction: directionId })),
-            fetch(api(`/route/${rid}/stops`, { direction: directionId }))
+        let stopsOk = true;
+        const [shapeData, stopsData] = await Promise.all([
+            getRouteShape(ridValue, directionId, retry),
+            getRouteStopsRaw(ridValue, directionId, retry).catch(() => { stopsOk = false; return {}; })
         ]);
-        if (!shapeResponse.ok) throw new Error('Não foi possível carregar o percurso');
-        const shapeData = await shapeResponse.json();
-        const stopsData = stopsResponse.ok ? await stopsResponse.json() : {};
         const coords = unpackCoords(shapeData);
-        const rawStops = stopsData.stops || [];
-        const stops = rawStops.map(s => ({ id: s.stop_id || s.stopId, name: s.stop_name || s.stopName || s.name, lat: Number(s.stop_lat ?? s.lat), lng: Number(s.stop_lon ?? s.lon ?? s.lng) })).filter(s => s.name && Number.isFinite(s.lat) && Number.isFinite(s.lng));
-        routeStopsCache[key] = stops;
+        const stops = parseStops(stopsData.stops);
+        if (stopsOk) routeStops[key] = stops;
         return { coords, stops, headsign: stops.length ? stops[stops.length - 1].name : null };
     })();
-    routeFullCache[key] = promise;
-    promise.catch(() => { delete routeFullCache[key]; });
+    routeFullInflight[key] = promise;
+    const done = () => { delete routeFullInflight[key]; };
+    promise.then(done, done);
     return promise;
 }
 async function fetchRouteDirections(line, routeIdOverride = null) {
     const rid = routeIdOverride || routeIdFor(line);
-    const r = await fetch(api(`/route/${encodeURIComponent(rid)}/stops`, { direction: 0 }));
-    if (!r.ok) throw new Error('Percurso indisponível');
-    const data = await r.json();
+    const [data, reverseData] = await Promise.all([
+        getRouteStopsRaw(rid, 0),
+        getRouteStopsRaw(rid, 1).catch(() => null)
+    ]);
     const stops = data.stops || [];
     const first = stops[0]?.stop_name || stops[0]?.name || '';
     const last = stops[stops.length - 1]?.stop_name || stops[stops.length - 1]?.name || '';
-    const reverse = await fetch(api(`/route/${encodeURIComponent(rid)}/stops`, { direction: 1 }));
-    let reverseStops = [];
-    if (reverse.ok) { const d = await reverse.json(); reverseStops = d.stops || []; }
+    const reverseStops = reverseData?.stops || [];
     const reverseLast = reverseStops[reverseStops.length - 1]?.stop_name || reverseStops[reverseStops.length - 1]?.name || first;
     const dirs = [{ direction_id: 0, headsign: last || (lineLabels[line] || ['', line])[1] }];
     if (reverseStops.length) dirs.push({ direction_id: 1, headsign: reverseLast || (lineLabels[line] || ['', line])[0] });
     return dirs;
 }
 
-const routeDirCache = {};
+const routeDirStore = {};
+let routesReady = false;
+const routeDirLoading = {};
 const routeDirListeners = {};
 function ensureRouteDirections(line, onReady, routeIdOverride = null) {
-    const cacheKey = routeIdOverride || line;
-    const cached = routeDirCache[cacheKey];
-    if (cached && cached !== 'loading') { if (onReady) onReady(cached); return; }
-    if (onReady) {
-        if (!routeDirListeners[cacheKey]) routeDirListeners[cacheKey] = [];
-        routeDirListeners[cacheKey].push(onReady);
-    }
-    if (cached === 'loading') return;
-    routeDirCache[cacheKey] = 'loading';
+    const key = routeIdOverride || line;
+    if (!onReady && (routeDirStore[key] || routeDirLoading[key])) return;
+    if (onReady) (routeDirListeners[key] = routeDirListeners[key] || []).push(onReady);
+    if (routeDirLoading[key]) return;
+    routeDirLoading[key] = true;
+    const finish = (dirs, persist = true) => {
+        if (persist) routeDirStore[key] = dirs;
+        routeDirLoading[key] = false;
+        (routeDirListeners[key] || []).forEach(cb => cb(dirs));
+        delete routeDirListeners[key];
+    };
     fetchRouteDirections(line, routeIdOverride).then(dirs => {
         const seen = new Set();
-        const validDirs = (dirs.length ? dirs : [{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }])
+        finish((dirs.length ? dirs : [{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }])
             .filter(d => {
                 if (seen.has(d.direction_id)) return false;
                 seen.add(d.direction_id);
                 return true;
-            });
-        routeDirCache[cacheKey] = validDirs;
-        (routeDirListeners[cacheKey] || []).forEach(cb => cb(validDirs));
-        delete routeDirListeners[cacheKey];
-    }).catch(() => {
-        const fallback = [{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }];
-        routeDirCache[cacheKey] = fallback;
-        (routeDirListeners[cacheKey] || []).forEach(cb => cb(fallback));
-        delete routeDirListeners[cacheKey];
-    });
+            }));
+    }).catch(() => finish([{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }], false));
 }
-function getRouteLabels(line) {
-    const cached = routeDirCache[line];
-    if (cached && cached !== 'loading') {
-        const d0 = cached.find(d => d.direction_id === 0);
-        const d1 = cached.find(d => d.direction_id === 1);
+function getRouteLabels(line, fetchMissing = true) {
+    const stored = routeDirStore[line];
+    if (stored) {
+        const d0 = stored.find(d => d.direction_id === 0);
+        const d1 = stored.find(d => d.direction_id === 1);
         const fallback = lineLabels[line] || ['', line];
         return [
             d1 ? d1.headsign : fallback[0],
             d0 ? d0.headsign : fallback[1]
         ];
     }
-    ensureRouteDirections(line);
+    if (fetchMissing && routesReady) ensureRouteDirections(line);
     return lineLabels[line] || ['', line];
 }
-function getDirLabel(line, directionId) {
-    const labels = getRouteLabels(line);
+function getDirLabel(line, directionId, fetchMissing = true) {
+    const labels = getRouteLabels(line, fetchMissing);
     return directionId === 0 ? labels[1] : labels[0];
 }
 async function fetchRealtimeArrivals(stop) {
-    const r = await fetch(`${PROXY_BASE}/${stop.id}/realtime`);
+    const r = await noCacheFetch(`${PROXY_BASE}/${stop.id}/realtime`);
     if (!r.ok) throw new Error('Realtime indisponível');
     const json = await r.json();
     const nowS = Date.now() / 1000;
@@ -626,32 +650,52 @@ async function fetchRealtimeArrivals(stop) {
         .filter(a => a.route_short_name && Number.isFinite(a._mins) && a._mins >= -2)
         .sort((a, b) => a._mins - b._mins);
 }
+const LISBON_TZ = 'Europe/Lisbon';
+function lisbonNow() {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+        timeZone: LISBON_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, secs: (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) };
+}
+function fetchStopSchedule(stop, retry = false) {
+    const date = lisbonNow().date;
+    return cached('schedule', `${stop.id}_${date}`, () => fetchJson(api(`/stop/${encodeURIComponent(stop.id)}/schedule`, { date, limit: 300 })), retry)
+        .then(json => (json.departures || []).map(d => {
+            const [h, m, sec] = String(d.departure_time || d.arrival_time || '').split(':').map(Number);
+            return { line: d.route_short_name, headsign: d.trip_headsign, secs: h * 3600 + m * 60 + (sec || 0) };
+        }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs))
+        .catch(() => []);
+}
+function upcomingScheduled(list) {
+    const { secs: nowSecs } = lisbonNow();
+    return list.filter(d => d.secs >= nowSecs);
+}
 async function fetchStopArrivals(stop, silent = false) {
     if (!silent) stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
     try {
-        const arrivals = await fetchRealtimeArrivals(stop);
+        const [arrivals, schedule] = await Promise.all([fetchRealtimeArrivals(stop), fetchStopSchedule(stop, !silent)]);
         if (_currentStop !== stop) return;
-        renderArrivals(arrivals, stop);
+        renderArrivals(arrivals, schedule);
     } catch (e) {
         if (_currentStop !== stop) return;
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar dados <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
     }
 }
-function renderArrivals(data, stop) {
+function renderArrivals(data, schedule) {
     const arrivals = data;
-    if (!arrivals.length) {
+    const scheduled = upcomingScheduled(schedule);
+    if (!arrivals.length && !scheduled.length) {
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Nenhum autocarro em circulação</div>';
         return;
     }
     stopPanelBody.innerHTML = '';
     arrivals.forEach(a => {
-        const mins = a.arrival_minutes ?? a.minutes ?? a.eta_minutes ?? null;
-        const timeText = mins === 0 ? 'A chegar' : mins != null ? `${mins} min` : '–';
-        const rawRoute = a.route_short_name || a.line || a.route || '';
-        const colorKey = rawRoute;
+        const mins = a.arrival_minutes;
+        const timeText = mins === 0 ? 'A chegar' : `${mins} min`;
+        const colorKey = a.route_short_name;
         const routeInfo = lineLabels[colorKey];
-        const dest = a.trip_headsign || a.headsign || a.destination_name || a.destination || a.direction
-            || (routeInfo ? `${routeInfo[0]} ↔ ${routeInfo[1]}` : '');
+        const dest = a.trip_headsign || (routeInfo ? `${routeInfo[0]} ↔ ${routeInfo[1]}` : '');
         const badge = document.createElement('div');
         badge.className = 'stop-arrival-badge clickable';
         badge.style.background = getBusColor(colorKey);
@@ -684,6 +728,29 @@ function renderArrivals(data, stop) {
         row.append(badge, destEl, timeWrap);
         stopPanelBody.appendChild(row);
     });
+    scheduled.forEach(d => {
+        const badge = document.createElement('div');
+        badge.className = 'stop-arrival-badge clickable';
+        badge.style.background = getBusColor(d.line);
+        badge.title = `Ver linha ${d.line}`;
+        badge.textContent = d.line;
+        badge.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeStopPanel();
+            selectLine(d.line, null);
+        });
+        const destEl = document.createElement('div');
+        destEl.className = 'stop-arrival-dest';
+        destEl.textContent = d.headsign || '';
+        const timeEl = document.createElement('div');
+        timeEl.className = 'stop-arrival-time';
+        const hh = Math.floor(d.secs / 3600) % 24, mm = Math.floor(d.secs / 60) % 60;
+        timeEl.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        const row = document.createElement('div');
+        row.className = 'stop-arrival-row sched';
+        row.append(badge, destEl, timeEl);
+        stopPanelBody.appendChild(row);
+    });
 }
 async function openStopPanel(stop) {
     _currentStop = stop;
@@ -693,9 +760,11 @@ async function openStopPanel(stop) {
     document.getElementById('stop-panel-badge').textContent = stop.id;
     stopPanel.classList.add('visible');
     await fetchStopArrivals(stop);
+    if (_currentStop !== stop) return;
     clearInterval(_stopRefreshTimer);
     let secondsSince = 0;
     _stopRefreshTimer = setInterval(() => {
+        if (_currentStop !== stop) { clearInterval(_stopRefreshTimer); return; }
         secondsSince++;
         const nameEl = document.getElementById('stop-panel-name');
         if (nameEl) nameEl.title = `Atualizado há ${secondsSince}s`;
@@ -724,11 +793,10 @@ function applyLotColors(list) {
         btn.style.setProperty('--vbtn-text', (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#111318' : '#fff');
     });
 }
-async function buildSidebar() {
+async function loadRoutesData() {
     try {
-        const response = await fetch(api('/routes/list', { limit: 1000 }));
-        if (response.ok) {
-            const payload = await response.json();
+        const payload = await cached('routesList', 'all', () => fetchJson(api('/routes/list', { limit: 1000 })), true);
+        if (payload) {
             const list = payload.routes || [];
             for (const r of list) {
                 const rid = r.route_id || r.routeId;
@@ -745,15 +813,24 @@ async function buildSidebar() {
                 if (!lineLabels[short]) lineLabels[short] = [parts[0] || long, parts.length > 1 ? parts.slice(1).join(' - ') : long];
             }
             applyLotColors(list);
+            routesReady = true;
+            return true;
         }
-    } catch (e) { console.error('Falha ao carregar linhas UNIR', e); }
-    const lines = Object.keys(lineLabels).sort((a, b) => {
+        return false;
+    } catch (e) { console.error('Falha ao carregar linhas UNIR', e); return false; }
+}
+function sortedLines() {
+    return Object.keys(lineLabels).sort((a, b) => {
         const aNum = parseInt(a), bNum = parseInt(b);
         if (!isNaN(aNum) && !isNaN(bNum)) return aNum - bNum;
         if (!isNaN(aNum)) return -1;
         if (!isNaN(bNum)) return 1;
         return a.localeCompare(b);
     });
+}
+async function buildSidebar() {
+    const loaded = await loadRoutesData();
+    let lines = sortedLines();
     const arrowSvg    = `<svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M9 1l4 4-4 4M5 9L1 5l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const circularSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 0 1 7.39 16.74M12 2v4M19.39 18.74l-3.06-1.47M12 22a10 10 0 0 1-7.39-16.74M12 22v-4M4.61 5.26l3.06 1.47" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
     function renderList(filter) {
@@ -761,7 +838,7 @@ async function buildSidebar() {
         const q = (filter || '').toLowerCase().trim();
         let shown = 0;
         lines.forEach(line => {
-            if (activeOps.size && ![...activeOps].some(op => lineOperators[line]?.has(op))) return;
+            if (activeOps.size === 1 && ![...activeOps].some(op => lineOperators[line]?.has(op))) return;
             const info   = lineLabels[line];
             const origin = info ? info[0] : '';
             const dest   = info ? info[1] : '';
@@ -775,8 +852,8 @@ async function buildSidebar() {
             const lbl = document.createElement('div');
             lbl.className = 'route-label';
             lbl.innerHTML = origin.startsWith('Circular')
-                ? `<span class="route-arrow circular">${circularSvg}</span><span class="route-endpoint">${dest || origin}</span>`
-                : `<span class="route-endpoint">${origin || line}</span><span class="route-arrow">${arrowSvg}</span><span class="route-endpoint">${dest || ''}</span>`;
+                ? `<span class="route-arrow circular">${circularSvg}</span><span class="route-endpoint">${esc(dest || origin)}</span>`
+                : `<span class="route-endpoint">${esc(origin || line)}</span><span class="route-arrow">${arrowSvg}</span><span class="route-endpoint">${esc(dest || '')}</span>`;
             item.append(badge, lbl);
             item.addEventListener('click', () => selectLine(line, renderList));
             routeListEl.appendChild(item);
@@ -786,14 +863,31 @@ async function buildSidebar() {
     }
     renderList('');
     searchInput.addEventListener('input', e => renderList(e.target.value));
-    document.querySelectorAll('#op-filter .op-btn').forEach(btn => {
+    const opBtns = [...document.querySelectorAll('#op-filter .op-btn')];
+    const syncOpButtons = () => opBtns.forEach(b => b.classList.toggle('active', activeOps.has(b.dataset.op)));
+    const allOps = () => opBtns.forEach(b => activeOps.add(b.dataset.op));
+    allOps();
+    syncOpButtons();
+    opBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             const op = btn.dataset.op;
-            if (activeOps.has(op)) activeOps.delete(op); else activeOps.add(op);
-            btn.classList.toggle('active', activeOps.has(op));
+            if (activeOps.size === 1 && activeOps.has(op)) allOps();
+            else { activeOps.clear(); activeOps.add(op); }
+            syncOpButtons();
             renderList(searchInput.value);
         });
     });
+    let attempt = 0;
+    const retryLoad = async () => {
+        if (await loadRoutesData()) {
+            lines = sortedLines();
+            renderList(searchInput.value);
+            return;
+        }
+        attempt++;
+        setTimeout(retryLoad, Math.min(3000 * 2 ** attempt, 30000));
+    };
+    if (!loaded) setTimeout(retryLoad, 3000);
 }
 function dist2(lat1, lng1, lat2, lng2) {
     const dlat = lat1 - lat2, dlng = (lng1 - lng2) * Math.cos(lat1 * Math.PI / 180);
@@ -815,8 +909,15 @@ function getNextStop(bus) {
 }
 function getRouteStops(line, directionId) {
     const key = `${line}_${directionId}`;
-    if (routeStopsCache[key]) return routeStopsCache[key];
-    fetchRouteFull(line, directionId).catch(() => {});
+    if (routeStops[key]) return routeStops[key];
+    const rid = routeIdFor(line);
+    getRouteStopsRaw(rid, directionId)
+        .then(d => {
+            const stops = parseStops(d.stops);
+            routeStops[key] = stops;
+            routeStops[`${rid}_${directionId}`] = stops;
+        })
+        .catch(() => {});
     return [];
 }
 
@@ -938,6 +1039,7 @@ function selectLine(line, renderListFn) {
     usableVariants.forEach((route, i) => {
         const b = document.createElement('button');
         b.className = 'vbtn route-variant-btn' + (i === 0 ? ' active' : '');
+        b.style.setProperty('--vbtn-color', getBusColor(line, route.id));
         b.textContent = `${route.id.split(':').slice(3).join(':') || i + 1} · ${route.name || route.id}`;
         b.title = route.id;
         b.addEventListener('click', () => {
@@ -965,7 +1067,7 @@ async function showRouteFromSidebar(line, directionId, routeIdOverride = null) {
     closeStopPanel();
     clearRouteLayer();
     try {
-        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride);
+        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride, true);
         if (reqId !== routeRequestId) return;
         if (!coords.length) return;
         const color = getBusColor(line, routeIdOverride);
@@ -980,7 +1082,7 @@ async function drawRouteFromBus(line, directionId, routeIdOverride = null) {
     closeStopPanel();
     clearRouteLayer();
     try {
-        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride);
+        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride, true);
         if (reqId !== routeRequestId) return;
         if (!coords.length) return;
         const color = getBusColor(line, routeIdOverride);
@@ -1041,12 +1143,14 @@ document.getElementById('stale-warning-close').addEventListener('click', () => {
     staleDismissed = true;
     staleWarningEl.classList.remove('visible');
 });
+let busesUpdating = false;
 async function updateBuses() {
-    if (isZooming) return;
+    if (isZooming || busesUpdating) return;
+    busesUpdating = true;
     try {
         let data;
         try {
-            const r = await fetch(`${PROXY_BASE}/vehicles/unir`, { signal: AbortSignal.timeout(5000) });
+            const r = await noCacheFetch(`${PROXY_BASE}/vehicles/unir`, { signal: AbortSignal.timeout(5000) });
             if (r.ok) {
                 const json = await r.json();
                 const items = json.vehicles || [];
@@ -1075,9 +1179,9 @@ async function updateBuses() {
             if (!id || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
             activeIds.add(id);
             normalised.push({ id, lat, lng: lon, line, directionId, routeId: resolvedRouteId, timestamp: bus.timestamp });
-            const dirText = getDirLabel(line, directionId);
+            const dirText = getDirLabel(line, directionId, false);
             const color = getBusColor(line, resolvedRouteId);
-            const popupContent = `<span class="bus-popup-badge" style="--bus-color: ${color}">${line}</span> <span class="bus-popup-dir">${dirText}</span><br><span class="bus-popup-id">${id}</span>`;
+            const popupContent = `<span class="bus-popup-badge" style="--bus-color: ${esc(color)}">${esc(line)}</span> <span class="bus-popup-dir">${esc(dirText)}</span><br><span class="bus-popup-id">${esc(id)}</span>`;
             const marker = busMarkers[id];
             const dotLabel = line;
             const textColor = /^(ffffff|fff|ffff00|fcd116)$/i.test(String(color).replace('#', '')) ? '#111' : '#fff';
@@ -1086,13 +1190,17 @@ async function updateBuses() {
             if (marker) {
                 marker._bus = { line, directionId, routeId: resolvedRouteId };
                 marker.setLatLng([lat, lon]);
-                marker.setIcon(icon);
+                if (marker._iconKey !== iconHtml) { marker.setIcon(icon); marker._iconKey = iconHtml; }
                 if (marker.getPopup().getContent() !== popupContent) marker.setPopupContent(popupContent);
             } else {
                 const m = L.marker([lat, lon], { icon }).addTo(map);
                 m.bindPopup(popupContent);
                 m._bus = { line, directionId, routeId: resolvedRouteId };
-                m.on('click', () => drawRouteFromBus(m._bus.line, m._bus.directionId, m._bus.routeId));
+                m._iconKey = iconHtml;
+                m.on('click', () => {
+                    ensureRouteDirections(m._bus.line);
+                    drawRouteFromBus(m._bus.line, m._bus.directionId, m._bus.routeId);
+                });
                 busMarkers[id] = m;
             }
         });
@@ -1105,12 +1213,13 @@ async function updateBuses() {
         timestampEl.innerText = `Update: ${formatTimestamp({ timestamp: Math.max(...normalised.map(b => Number(b.timestamp) || 0)) })}`;
         checkStaleWarning(data);
     } catch (e) { console.error(e); }
+    finally { busesUpdating = false; }
 }
 
 
 buildSidebar();
 updateBuses();
-setInterval(updateBuses, 2000);
+setInterval(updateBuses, 5000);
 
 document.getElementById('stop-panel-close').addEventListener('click', () => {
     closeStopPanel();
@@ -1132,16 +1241,11 @@ document.getElementById('bus-panel-close').addEventListener('click', () => {
     variantBar.classList.remove('visible');
     variantBtns.innerHTML = '';
 });
-let cachedStops = null;
 async function loadAllStops() {
-    if (!cachedStops) {
-        const r = await fetch(api('/stops/list'), { cache: 'no-store' });
-        const data = await r.json();
-        cachedStops = (data.stops || [])
-            .map(s => ({ id: s.stop_id || s.stopId, name: s.stop_name || s.name, lat: Number(s.stop_lat ?? s.lat), lng: Number(s.stop_lon ?? s.lon ?? s.lng) }))
-            .filter(s => !isNaN(s.lat) && !isNaN(s.lng) && s.name);
-    }
-    return cachedStops;
+    const data = await cached('stopsList', 'all', () => fetchJson(api('/stops/list')));
+    return (data.stops || [])
+        .map(s => ({ id: s.stop_id || s.stopId, name: s.stop_name || s.name, lat: Number(s.stop_lat ?? s.lat), lng: Number(s.stop_lon ?? s.lon ?? s.lng) }))
+        .filter(s => !isNaN(s.lat) && !isNaN(s.lng) && s.name);
 }
 let allStopsVisible = false;
 let allStopMarkers  = [];
@@ -1152,7 +1256,7 @@ async function toggleAllStops() {
         allStopMarkers = [];
         allStopsVisible = false;
         btn.classList.remove('active');
-        btn.querySelector('svg').style.stroke = 'var(--muted2)';
+        btn.querySelector('svg').style.stroke = 'var(--muted)';
         return;
     }
     allStopsVisible = true;
@@ -1166,7 +1270,7 @@ async function toggleAllStops() {
         console.error('Falha ao carregar paragens', e);
         allStopsVisible = false;
         btn.classList.remove('active');
-        btn.querySelector('svg').style.stroke = 'var(--muted2)';
+        btn.querySelector('svg').style.stroke = 'var(--muted)';
     }
 }
 document.getElementById('stops-btn').addEventListener('click', toggleAllStops);
