@@ -443,7 +443,7 @@ function getBusColor(line, routeId = '') {
     if (mapped) return `#${String(mapped).replace(/^#/, '')}`;
     return '#ffffff';
 }
-const map = L.map('map', { center: [41.157, -8.585], zoom: 13, minZoom: 10, zoomControl: false, preferCanvas: true });
+const map = L.map('map', { center: [41.157, -8.585], zoom: 13, minZoom: 10, zoomControl: false, renderer: L.canvas({ tolerance: 11 }) });
 L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=fede03a2-c7f6-4c7f-a524-d51e37c2017c', {
     attribution: '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 20
@@ -644,8 +644,9 @@ async function fetchRealtimeArrivals(stop) {
             const line = parts[1] || '';
             const dir = parts[parts.length - 2] === '2' ? 1 : 0;
             const mins = Math.round((Number(x.realtime_arrival_epoch) - nowS) / 60);
-            const delayMin = Number.isFinite(x.delay) && Math.abs(x.delay) <= 1800 ? x.delay / 60 : null;
-            return { route_short_name: line, trip_headsign: getDirLabel(line, dir), arrival_minutes: Math.max(0, mins), delay_minutes: delayMin, _mins: mins };
+    const delayMin = Number.isFinite(x.delay) && Math.abs(x.delay) <= 1800 ? x.delay / 60 : null;
+    const schedEpoch = Number(x.scheduled_arrival_epoch) || (Number(x.realtime_arrival_epoch) - (Number.isFinite(x.delay) ? x.delay : 0));
+    return { route_short_name: line, trip_headsign: getDirLabel(line, dir), arrival_minutes: Math.max(0, mins), delay_minutes: delayMin, _mins: mins, _sched: schedEpoch };
         })
         .filter(a => a.route_short_name && Number.isFinite(a._mins) && a._mins >= -2)
         .sort((a, b) => a._mins - b._mins);
@@ -684,7 +685,16 @@ async function fetchStopArrivals(stop, silent = false) {
 }
 function renderArrivals(data, schedule) {
     const arrivals = data;
-    const scheduled = upcomingScheduled(schedule);
+    const { secs: nowSecs } = lisbonNow();
+    const nowEpoch = Date.now() / 1000;
+    const used = new Set();
+    const rt = data.map(a => ({ line: a.route_short_name, secs: nowSecs + (a._sched - nowEpoch) }));
+    const scheduled = upcomingScheduled(schedule).filter(d => {
+        const i = rt.findIndex((r, idx) => !used.has(idx) && r.line === d.line && Math.abs(r.secs - d.secs) <= 60);
+        if (i === -1) return true;
+        used.add(i);
+        return false;
+    });
     if (!arrivals.length && !scheduled.length) {
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Nenhum autocarro em circulação</div>';
         return;
