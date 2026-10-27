@@ -668,6 +668,13 @@ function fetchStopSchedule(stop, retry = false) {
         }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs))
         .catch(() => []);
 }
+function isLastStopForSelection(stop) {
+    if (!selectedRouteId || selectedDirection === null) return false;
+
+    const stops = routeStops[`${selectedRouteId}_${selectedDirection}`] || [];
+    return stops.length > 0 &&
+        String(stops[stops.length - 1].id) === String(stop.id);
+}
 function upcomingScheduled(list) {
     const { secs: nowSecs } = lisbonNow();
     return list.filter(d => d.secs >= nowSecs);
@@ -675,9 +682,10 @@ function upcomingScheduled(list) {
 async function fetchStopArrivals(stop, silent = false) {
     if (!silent) stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
     try {
-        // const [arrivals, schedule] = await Promise.all([fetchRealtimeArrivals(stop), fetchStopSchedule(stop, !silent)]);
-        // if (_currentStop !== stop) return;
-        const schedule = await fetchStopSchedule(stop, !silent);
+
+        const schedule = isLastStopForSelection(stop)
+            ? []
+            : await fetchStopSchedule(stop, !silent);
         const arrivals = [];
         renderArrivals(arrivals, schedule);
     } catch (e) {
