@@ -675,8 +675,10 @@ function upcomingScheduled(list) {
 async function fetchStopArrivals(stop, silent = false) {
     if (!silent) stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
     try {
-        const [arrivals, schedule] = await Promise.all([fetchRealtimeArrivals(stop), fetchStopSchedule(stop, !silent)]);
-        if (_currentStop !== stop) return;
+        // const [arrivals, schedule] = await Promise.all([fetchRealtimeArrivals(stop), fetchStopSchedule(stop, !silent)]);
+        // if (_currentStop !== stop) return;
+        const schedule = await fetchStopSchedule(stop, !silent);
+        const arrivals = [];
         renderArrivals(arrivals, schedule);
     } catch (e) {
         if (_currentStop !== stop) return;
@@ -1228,8 +1230,8 @@ async function updateBuses() {
 
 
 buildSidebar();
-updateBuses();
-setInterval(updateBuses, 5000);
+// updateBuses();
+// setInterval(updateBuses, 5000);
 
 document.getElementById('stop-panel-close').addEventListener('click', () => {
     closeStopPanel();
