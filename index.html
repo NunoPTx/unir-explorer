@@ -668,13 +668,6 @@ function fetchStopSchedule(stop, retry = false) {
         }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs))
         .catch(() => []);
 }
-function isLastStopForSelection(stop) {
-    if (!selectedRouteId || selectedDirection === null) return false;
-
-    const stops = routeStops[`${selectedRouteId}_${selectedDirection}`] || [];
-    return stops.length > 0 &&
-        String(stops[stops.length - 1].id) === String(stop.id);
-}
 function upcomingScheduled(list) {
     const { secs: nowSecs } = lisbonNow();
     return list.filter(d => d.secs >= nowSecs);
@@ -686,12 +679,7 @@ async function fetchStopArrivals(stop, silent = false) {
         // if (_currentStop !== stop) return;
         const schedule = await fetchStopSchedule(stop, !silent);
         const arrivals = [];
-
-        const visibleSchedule = isLastStopForSelection(stop)
-            ? schedule.filter(d => String(d.line) !== String(selectedLine))
-            : schedule;
-
-        renderArrivals(arrivals, visibleSchedule);
+        renderArrivals(arrivals, schedule);
     } catch (e) {
         if (_currentStop !== stop) return;
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar dados <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
