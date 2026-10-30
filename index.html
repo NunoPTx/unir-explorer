@@ -1182,7 +1182,9 @@ async function updateBuses() {
         data.forEach(bus => {
             const rawId = bus.id;
             const markerKey = rawId == null ? '' : String(rawId);
-            const id = markerKey.replace(/^.*\|/, '');
+            const id = markerKey.startsWith('1|')
+                ? markerKey.slice(2).replace('-', '')
+                : markerKey.replace(/^.*\|/, '');
             const lat = Number(bus.lat);
             const lon = Number(bus.lng);
             const routeIdRaw = String(bus.routeId || '');
