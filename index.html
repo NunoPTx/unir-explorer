@@ -615,8 +615,9 @@ function ensureRouteDirections(line, onReady, routeIdOverride = null) {
             }));
     }).catch(() => finish([{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }], false));
 }
-function getRouteLabels(line, fetchMissing = true) {
-    const stored = routeDirStore[line];
+function getRouteLabels(line, fetchMissing = true, routeIdOverride = null) {
+    const key = routeIdOverride || line;
+    const stored = routeDirStore[key];
     if (stored) {
         const d0 = stored.find(d => d.direction_id === 0);
         const d1 = stored.find(d => d.direction_id === 1);
@@ -626,11 +627,11 @@ function getRouteLabels(line, fetchMissing = true) {
             d0 ? d0.headsign : fallback[1]
         ];
     }
-    if (fetchMissing && routesReady) ensureRouteDirections(line);
+    if (fetchMissing && routesReady) ensureRouteDirections(line, null, routeIdOverride);
     return lineLabels[line] || ['', line];
 }
-function getDirLabel(line, directionId, fetchMissing = true) {
-    const labels = getRouteLabels(line, fetchMissing);
+function getDirLabel(line, directionId, fetchMissing = true, routeIdOverride = null) {
+    const labels = getRouteLabels(line, fetchMissing, routeIdOverride);
     return directionId === 0 ? labels[1] : labels[0];
 }
 async function fetchRealtimeArrivals(stop) {
@@ -1188,11 +1189,13 @@ async function updateBuses() {
             const routeParts = routeIdRaw.split(':');
             const line = routeParts[0] === 'ln' && routeParts[1] ? routeParts[1] : routeParts[0];
             const resolvedRouteId = routeIdFor(routeIdRaw) || routeIdRaw;
-            const directionId = Number(bus.directionId) === 1 ? 1 : 0;
+            const tripParts = String(bus.tripId || '').split(':');
+            const tripDirection = Number(tripParts[3]);
+            const directionId = tripDirection === 2 ? 1 : 0;
             if (!markerKey || !id || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
             activeIds.add(markerKey);
             normalised.push({ id, markerKey, lat, lng: lon, line, directionId, routeId: resolvedRouteId, timestamp: bus.timestamp });
-            const dirText = getDirLabel(line, directionId, false);
+            const dirText = getDirLabel(line, directionId, true, resolvedRouteId);
             const color = getBusColor(line, resolvedRouteId);
             const popupContent = `<span class="bus-popup-badge" style="--bus-color: ${esc(color)}">${esc(line)}</span> <span class="bus-popup-dir">${esc(dirText)}</span><br><span class="bus-popup-id">${esc(id)}</span>`;
             const marker = busMarkers[markerKey];
@@ -1211,7 +1214,7 @@ async function updateBuses() {
                 m._bus = { line, directionId, routeId: resolvedRouteId };
                 m._iconKey = iconHtml;
                 m.on('click', () => {
-                    ensureRouteDirections(m._bus.line);
+                    ensureRouteDirections(m._bus.line, null, m._bus.routeId);
                     drawRouteFromBus(m._bus.line, m._bus.directionId, m._bus.routeId);
                 });
                 busMarkers[markerKey] = m;
