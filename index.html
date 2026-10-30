@@ -981,7 +981,7 @@ function updateBusPanel() {
         row.append(dot, right);
         row.addEventListener('click', () => {
             drawRouteFromBus(bus.line, bus.directionId, bus.routeId);
-            const marker = busMarkers[bus.id];
+            const marker = busMarkers[bus.markerKey];
             if (marker) {
                 map.flyTo(marker.getLatLng(), 16, { duration: 1 });
                 marker.openPopup();
@@ -1180,21 +1180,22 @@ async function updateBuses() {
         const normalised = [];
         data.forEach(bus => {
             const rawId = bus.id;
-            const id = rawId == null ? '' : String(rawId).replace(/^.*\|/, '');
+            const markerKey = rawId == null ? '' : String(rawId);
+            const id = markerKey.replace(/^.*\|/, '');
             const lat = Number(bus.lat);
             const lon = Number(bus.lng);
             const routeIdRaw = String(bus.routeId || '');
-            const line = routeIdRaw.split(':')[0];
+            const routeParts = routeIdRaw.split(':');
+            const line = routeParts[0] === 'ln' && routeParts[1] ? routeParts[1] : routeParts[0];
             const resolvedRouteId = routeIdFor(routeIdRaw) || routeIdRaw;
-            const tripDir = String(bus.tripId || '').match(/:(\d+):\d{4}$/);
-            const directionId = tripDir && tripDir[1] === '2' ? 1 : 0;
-            if (!id || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
-            activeIds.add(id);
-            normalised.push({ id, lat, lng: lon, line, directionId, routeId: resolvedRouteId, timestamp: bus.timestamp });
+            const directionId = Number(bus.directionId) === 1 ? 1 : 0;
+            if (!markerKey || !id || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            activeIds.add(markerKey);
+            normalised.push({ id, markerKey, lat, lng: lon, line, directionId, routeId: resolvedRouteId, timestamp: bus.timestamp });
             const dirText = getDirLabel(line, directionId, false);
             const color = getBusColor(line, resolvedRouteId);
             const popupContent = `<span class="bus-popup-badge" style="--bus-color: ${esc(color)}">${esc(line)}</span> <span class="bus-popup-dir">${esc(dirText)}</span><br><span class="bus-popup-id">${esc(id)}</span>`;
-            const marker = busMarkers[id];
+            const marker = busMarkers[markerKey];
             const dotLabel = line;
             const textColor = /^(ffffff|fff|ffff00|fcd116)$/i.test(String(color).replace('#', '')) ? '#111' : '#fff';
             const iconHtml = `<div class="bus-wrapper"><div class="bus-dot" style="--bus-color: ${color}; --bus-text: ${textColor}">${dotLabel}</div></div>`;
@@ -1213,7 +1214,7 @@ async function updateBuses() {
                     ensureRouteDirections(m._bus.line);
                     drawRouteFromBus(m._bus.line, m._bus.directionId, m._bus.routeId);
                 });
-                busMarkers[id] = m;
+                busMarkers[markerKey] = m;
             }
         });
         Object.keys(busMarkers).forEach(id => {
