@@ -2,7 +2,7 @@
 
 UNIR bus network explorer with routes, stops, real time and live positions via unir-proxy.
 
-**URL:** https://nunoptx.github.io/stcp-explorer/
+**URL:** https://unir-explorer.pages.dev/
 
 ## Content
 
