@@ -99,7 +99,6 @@
         }
         #variant-bar.visible { display: flex; }
         #variant-label { font-size: 9px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
-        #variant-btns { display: flex; flex-wrap: wrap; gap: 5px; }
         .vbtn {
             background: var(--bg);
             color: var(--muted);
@@ -134,8 +133,6 @@
         }
         #toggle-btn.open { left: 370px; }
         #map { flex: 1; height: 100vh; background: #111; }
-        .leaflet-top.leaflet-left { top: 50px; }
-        .leaflet-control-zoom { display: none; }
         @media (max-width: 768px) {
             body { position: relative; overflow: visible; }
             html, body { height: 100dvh; max-height: 100dvh; }
@@ -159,7 +156,7 @@
             pointer-events: auto; transition: all 0.2s ease;
             bottom: max(30px, env(safe-area-inset-bottom) + 12px);
             border: 1.5px solid var(--c-blue);
-            box-shadow: 0 0 15px rgba(26,126,200,0.2);
+            box-shadow: 0 0 15px color-mix(in srgb, var(--c-blue) 20%, transparent);
         }
         .gps-button:active { transform: scale(0.9); background: var(--c-blue); }
         .gps-button:active svg { stroke: #000; }
@@ -168,7 +165,7 @@
             border: 1.5px solid var(--border2);
             box-shadow: none;
         }
-        #stops-btn.active { border-color: var(--c-blue); box-shadow: 0 0 15px rgba(26,126,200,0.2); }
+        #stops-btn.active { border-color: var(--c-blue); box-shadow: 0 0 15px color-mix(in srgb, var(--c-blue) 20%, transparent); }
         #stale-warning {
             position: absolute;
             top: 80px;
@@ -220,7 +217,7 @@
         .neon-box {
             width: 12px; height: 12px;
             border: 2px solid var(--c-blue);
-            background: rgba(26, 126, 200, 0.4);
+            background: color-mix(in srgb, var(--c-blue) 40%, transparent);
             box-shadow: 0 0 10px var(--c-blue), inset 0 0 4px var(--c-blue);
             animation: pulse-neon 2s infinite;
             box-sizing: border-box;
@@ -336,7 +333,7 @@
         </div>
     </div>
     <div id="search-wrap">
-        <input id="search" type="text" placeholder="Escolha uma linha">
+        <input id="search" type="text" placeholder="Escolha uma linha ou destino">
     </div>
     <div id="op-filter">
         <button class="vbtn op-btn" data-op="ut1">Lote 1</button>
@@ -427,13 +424,7 @@ toggleBtn.addEventListener('click', () => {
     toggleBtn.textContent = collapsed ? '›' : '‹';
     busPanel.classList.toggle('sidebar-closed', collapsed);
     stopPanel.classList.toggle('sidebar-closed', collapsed);
-    document.body.classList.toggle('sidebar-open', !collapsed);
-    if (!collapsed) {
-        busPanel.classList.remove('visible');
-        stopPanel.classList.remove('visible');
-    }
 });
-document.body.classList.add('sidebar-open');
 const routeColorMap = {};
 function getBusColor(line, routeId = '') {
     if (!line && !routeId) return '#ffffff';
@@ -466,11 +457,21 @@ let userPos    = null;
 let liveData   = [];
 let _currentStop      = null;
 let _stopRefreshTimer = null;
+let _stopRetryTimer   = null;
+let _stopRetryAttempt = 0;
+let _stopFailed       = false;
 function closeStopPanel() {
     stopPanel.classList.remove('visible');
     clearInterval(_stopRefreshTimer);
     _stopRefreshTimer = null;
     _currentStop = null;
+    clearStopRetry();
+}
+function clearStopRetry() {
+    clearTimeout(_stopRetryTimer);
+    _stopRetryTimer = null;
+    _stopRetryAttempt = 0;
+    _stopFailed = false;
 }
 map.on('zoomstart', () => { isZooming = true; });
 map.on('zoomend',   () => { isZooming = false; });
@@ -500,31 +501,30 @@ const CACHE_TTL = {
     routeShape: 24 * 60 * 60 * 1000,
     routeStops: 24 * 60 * 60 * 1000,
     stopsList:  24 * 60 * 60 * 1000,
-    schedule:   30 * 60 * 1000,
-    failure:    10 * 1000
+    schedule:   30 * 60 * 1000
 };
+const retryDelay = attempt => Math.min(6000 * 2 ** attempt, 30000);
 const cacheTable = new Map();
-function cached(kind, key, loader, retryFailed = false) {
+function cached(kind, key, loader) {
     const id = `${kind}|${key}`;
     const now = Date.now();
     const hit = cacheTable.get(id);
-    if (hit && hit.expires > now && !(hit.failed && retryFailed)) return hit.promise;
+    if (hit && hit.expires > now) return hit.promise;
     if (cacheTable.size > 200) for (const [k, e] of cacheTable) if (e.expires <= now) cacheTable.delete(k);
-    const entry = { kind, key, failed: false, expires: now + CACHE_TTL[kind], promise: null };
+    const entry = { kind, key, expires: now + CACHE_TTL[kind], promise: null };
     entry.promise = loader().catch(err => {
-        entry.failed = true;
-        entry.expires = Date.now() + CACHE_TTL.failure;
+        if (cacheTable.get(id) === entry) cacheTable.delete(id);
         throw err;
     });
     cacheTable.set(id, entry);
     return entry.promise;
 }
 window.cacheStats = () => console.table([...cacheTable.values()].map(e => ({
-    kind: e.kind, key: e.key, status: e.failed ? 'failed' : 'ok',
+    kind: e.kind, key: e.key,
     expiresInSec: Math.max(0, Math.round((e.expires - Date.now()) / 1000))
 })));
 const fetchJson = (url) => fetch(url, { signal: AbortSignal.timeout(15000) })
-    .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)));
+    .then(r => r.ok ? r.json() : Promise.reject(Object.assign(new Error(`HTTP ${r.status}`), { status: r.status })));
 
 function routeIdFor(line) {
     const value = String(line || '');
@@ -551,22 +551,22 @@ function unpackCoords(data) {
     }).filter(p => p.every(Number.isFinite));
 }
 const parseStops = raw => (raw || []).map(s => ({ id: s.stop_id || s.stopId, name: s.stop_name || s.stopName || s.name, lat: Number(s.stop_lat ?? s.lat), lng: Number(s.stop_lon ?? s.lon ?? s.lng) })).filter(s => s.name && Number.isFinite(s.lat) && Number.isFinite(s.lng));
-const getRouteShape    = (rid, dir, retry = false) => cached('routeShape', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/shape`, { direction: dir })), retry);
-const getRouteStopsRaw = (rid, dir, retry = false) => cached('routeStops', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/stops`, { direction: dir })), retry);
-async function fetchRouteFull(line, directionId, routeIdOverride = null, retry = false) {
+const getRouteShape    = (rid, dir) => cached('routeShape', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/shape`, { direction: dir })));
+const getRouteStopsRaw = (rid, dir) => cached('routeStops', `${rid}_${dir}`, () => fetchJson(api(`/route/${encodeURIComponent(rid)}/stops`, { direction: dir })));
+async function fetchRouteFull(line, directionId, routeIdOverride = null) {
     const ridValue = routeIdOverride || routeIdFor(line);
     const key = `${ridValue}_${directionId}`;
     if (routeFullInflight[key]) return routeFullInflight[key];
     const promise = (async () => {
         let stopsOk = true;
         const [shapeData, stopsData] = await Promise.all([
-            getRouteShape(ridValue, directionId, retry),
-            getRouteStopsRaw(ridValue, directionId, retry).catch(() => { stopsOk = false; return {}; })
+            getRouteShape(ridValue, directionId),
+            getRouteStopsRaw(ridValue, directionId).catch(() => { stopsOk = false; return {}; })
         ]);
         const coords = unpackCoords(shapeData);
         const stops = parseStops(stopsData.stops);
         if (stopsOk) routeStops[key] = stops;
-        return { coords, stops, headsign: stops.length ? stops[stops.length - 1].name : null };
+        return { coords, stops, stopsOk, headsign: stops.length ? stops[stops.length - 1].name : null };
     })();
     routeFullInflight[key] = promise;
     const done = () => { delete routeFullInflight[key]; };
@@ -575,9 +575,10 @@ async function fetchRouteFull(line, directionId, routeIdOverride = null, retry =
 }
 async function fetchRouteDirections(line, routeIdOverride = null) {
     const rid = routeIdOverride || routeIdFor(line);
+    let reverseFailed = false;
     const [data, reverseData] = await Promise.all([
         getRouteStopsRaw(rid, 0),
-        getRouteStopsRaw(rid, 1).catch(() => null)
+        getRouteStopsRaw(rid, 1).catch(err => { reverseFailed = err?.status !== 404; return null; })
     ]);
     const stops = data.stops || [];
     const first = stops[0]?.stop_name || stops[0]?.name || '';
@@ -586,13 +587,42 @@ async function fetchRouteDirections(line, routeIdOverride = null) {
     const reverseLast = reverseStops[reverseStops.length - 1]?.stop_name || reverseStops[reverseStops.length - 1]?.name || first;
     const dirs = [{ direction_id: 0, headsign: last || (lineLabels[line] || ['', line])[1] }];
     if (reverseStops.length) dirs.push({ direction_id: 1, headsign: reverseLast || (lineLabels[line] || ['', line])[0] });
-    return dirs;
+    return { dirs, reverseFailed };
 }
 
 const routeDirStore = {};
 let routesReady = false;
 const routeDirLoading = {};
 const routeDirListeners = {};
+const routeDirRetry = {};
+function uniqueDirections(line, dirs) {
+    const seen = new Set();
+    return (dirs.length ? dirs : [{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }])
+        .filter(d => {
+            if (seen.has(d.direction_id)) return false;
+            seen.add(d.direction_id);
+            return true;
+        });
+}
+function retryReverseDirection(line, routeIdOverride, key) {
+    if (routeDirRetry[key]) return;
+    let attempt = 0;
+    const schedule = () => {
+        routeDirRetry[key] = setTimeout(async () => {
+            try {
+                const { dirs, reverseFailed } = await fetchRouteDirections(line, routeIdOverride);
+                if (!reverseFailed) {
+                    routeDirStore[key] = uniqueDirections(line, dirs);
+                    delete routeDirRetry[key];
+                    return;
+                }
+            } catch (e) { console.error(e); }
+            attempt++;
+            schedule();
+        }, retryDelay(attempt));
+    };
+    schedule();
+}
 function ensureRouteDirections(line, onReady, routeIdOverride = null) {
     const key = routeIdOverride || line;
     if (!onReady && (routeDirStore[key] || routeDirLoading[key])) return;
@@ -605,14 +635,10 @@ function ensureRouteDirections(line, onReady, routeIdOverride = null) {
         (routeDirListeners[key] || []).forEach(cb => cb(dirs));
         delete routeDirListeners[key];
     };
-    fetchRouteDirections(line, routeIdOverride).then(dirs => {
-        const seen = new Set();
-        finish((dirs.length ? dirs : [{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }])
-            .filter(d => {
-                if (seen.has(d.direction_id)) return false;
-                seen.add(d.direction_id);
-                return true;
-            }));
+    fetchRouteDirections(line, routeIdOverride).then(({ dirs, reverseFailed }) => {
+        finish(uniqueDirections(line, dirs));
+        if (reverseFailed) retryReverseDirection(line, routeIdOverride, key);
+        else if (routeDirRetry[key]) { clearTimeout(routeDirRetry[key]); delete routeDirRetry[key]; }
     }).catch(() => finish([{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }], false));
 }
 function getRouteLabels(line, fetchMissing = true, routeIdOverride = null) {
@@ -660,30 +686,37 @@ function lisbonNow() {
     }).formatToParts(new Date()).map(x => [x.type, x.value]));
     return { date: `${p.year}-${p.month}-${p.day}`, secs: (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) };
 }
-function fetchStopSchedule(stop, retry = false) {
+function fetchStopSchedule(stop) {
     const date = lisbonNow().date;
-    return cached('schedule', `${stop.id}_${date}`, () => fetchJson(api(`/stop/${encodeURIComponent(stop.id)}/schedule`, { date, limit: 300 })), retry)
+    return cached('schedule', `${stop.id}_${date}`, () => fetchJson(api(`/stop/${encodeURIComponent(stop.id)}/schedule`, { date, limit: 300 })))
         .then(json => (json.departures || []).map(d => {
             const [h, m, sec] = String(d.departure_time || d.arrival_time || '').split(':').map(Number);
             return { line: d.route_short_name, headsign: d.trip_headsign, secs: h * 3600 + m * 60 + (sec || 0) };
-        }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs))
-        .catch(() => []);
+        }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs));
 }
 function upcomingScheduled(list) {
     const { secs: nowSecs } = lisbonNow();
     return list.filter(d => d.secs >= nowSecs);
 }
 async function fetchStopArrivals(stop, silent = false) {
-    if (!silent) stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
+    if (!silent) {
+        clearStopRetry();
+        stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
+    }
     try {
-        // const [arrivals, schedule] = await Promise.all([fetchRealtimeArrivals(stop), fetchStopSchedule(stop, !silent)]);
-        // if (_currentStop !== stop) return;
-        const schedule = await fetchStopSchedule(stop, !silent);
-        const arrivals = [];
-        renderArrivals(arrivals, schedule);
+        const schedule = await fetchStopSchedule(stop);
+        if (_currentStop !== stop) return;
+        clearStopRetry();
+        renderArrivals([], schedule);
     } catch (e) {
         if (_currentStop !== stop) return;
-        stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar dados <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
+        _stopFailed = true;
+        stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
+        clearTimeout(_stopRetryTimer);
+        _stopRetryTimer = setTimeout(() => {
+            _stopRetryTimer = null;
+            if (_currentStop === stop) fetchStopArrivals(stop, true);
+        }, retryDelay(_stopRetryAttempt++));
     }
 }
 function renderArrivals(data, schedule) {
@@ -783,7 +816,7 @@ async function openStopPanel(stop) {
         if (nameEl) nameEl.title = `Atualizado há ${secondsSince}s`;
         if (secondsSince >= 15) {
             secondsSince = 0;
-            fetchStopArrivals(stop, true);
+            if (!document.hidden && !_stopFailed) fetchStopArrivals(stop, true);
         }
     }, 1000);
 }
@@ -808,7 +841,7 @@ function applyLotColors(list) {
 }
 async function loadRoutesData() {
     try {
-        const payload = await cached('routesList', 'all', () => fetchJson(api('/routes/list', { limit: 1000 })), true);
+        const payload = await cached('routesList', 'all', () => fetchJson(api('/routes/list', { limit: 1000 })));
         if (payload) {
             const list = payload.routes || [];
             for (const r of list) {
@@ -1075,34 +1108,50 @@ function renderRouteStopMarkers(stops, color) {
         stopLayers.push(makeStopMarker(stop, { radius: 4, fillColor: color }));
     });
 }
-async function showRouteFromSidebar(line, directionId, routeIdOverride = null) {
-    const reqId = ++routeRequestId;
-    closeStopPanel();
-    clearRouteLayer();
-    try {
-        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride, true);
-        if (reqId !== routeRequestId) return;
-        if (!coords.length) return;
-        const color = getBusColor(line, routeIdOverride);
-        drawRoutePolyline(coords, color, 4, { lineCap: 'round' });
-        map.fitBounds(currentRouteLayer.getBounds(), { padding: [40, 40] });
-        renderRouteStopMarkers(stops, color);
-        if (reqId !== routeRequestId) { clearRouteLayer(); return; }
-    } catch (e) { console.error(e); }
+function runRouteAttempt(reqId, attempt, n = 0) {
+    attempt().then(done => {
+        if (done || reqId !== routeRequestId) return;
+        setTimeout(() => {
+            if (reqId === routeRequestId) runRouteAttempt(reqId, attempt, n + 1);
+        }, retryDelay(n));
+    });
 }
-async function drawRouteFromBus(line, directionId, routeIdOverride = null) {
+function showRouteFromSidebar(line, directionId, routeIdOverride = null) {
     const reqId = ++routeRequestId;
     closeStopPanel();
     clearRouteLayer();
-    try {
-        const { coords, stops } = await fetchRouteFull(line, directionId, routeIdOverride, true);
-        if (reqId !== routeRequestId) return;
-        if (!coords.length) return;
-        const color = getBusColor(line, routeIdOverride);
-        drawRoutePolyline(coords, color, 3, { interactive: false });
-        renderRouteStopMarkers(stops, color);
-        if (reqId !== routeRequestId) { clearRouteLayer(); return; }
-    } catch (e) { console.error(e); }
+    runRouteAttempt(reqId, async () => {
+        try {
+            const { coords, stops, stopsOk } = await fetchRouteFull(line, directionId, routeIdOverride);
+            if (reqId !== routeRequestId) return true;
+            if (coords.length) {
+                const color = getBusColor(line, routeIdOverride);
+                if (!currentRouteLayer) {
+                    drawRoutePolyline(coords, color, 4, { lineCap: 'round' });
+                    map.fitBounds(currentRouteLayer.getBounds(), { padding: [40, 40] });
+                }
+                if (!stopLayers.length) renderRouteStopMarkers(stops, color);
+            }
+            return stopsOk;
+        } catch (e) { console.error(e); return false; }
+    });
+}
+function drawRouteFromBus(line, directionId, routeIdOverride = null) {
+    const reqId = ++routeRequestId;
+    closeStopPanel();
+    clearRouteLayer();
+    runRouteAttempt(reqId, async () => {
+        try {
+            const { coords, stops, stopsOk } = await fetchRouteFull(line, directionId, routeIdOverride);
+            if (reqId !== routeRequestId) return true;
+            if (coords.length) {
+                const color = getBusColor(line, routeIdOverride);
+                if (!currentRouteLayer) drawRoutePolyline(coords, color, 3, { interactive: false });
+                if (!stopLayers.length) renderRouteStopMarkers(stops, color);
+            }
+            return stopsOk;
+        } catch (e) { console.error(e); return false; }
+    });
 }
 function clearRouteLayer() {
     if (currentRouteLayer) { map.removeLayer(currentRouteLayer); currentRouteLayer = null; }
@@ -1236,8 +1285,21 @@ async function updateBuses() {
 
 
 buildSidebar();
-updateBuses();
-setInterval(updateBuses, 5000);
+let busesTimer = null;
+function startBusPolling() {
+    if (busesTimer) return;
+    updateBuses();
+    busesTimer = setInterval(updateBuses, 5000);
+}
+function stopBusPolling() {
+    clearInterval(busesTimer);
+    busesTimer = null;
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopBusPolling();
+    else startBusPolling();
+});
+if (!document.hidden) startBusPolling();
 
 document.getElementById('stop-panel-close').addEventListener('click', () => {
     closeStopPanel();
