@@ -16,7 +16,7 @@
             --text:    #f0f1f5;
             --muted:   #9098a8;
             --panel-w: 360px;
-            --c-blue:   #187ec2;
+            --c-blue:   #06d6a0;
             --c-green:  #00ac00;
             --c-red:    #ff0000;
         }
@@ -39,7 +39,6 @@
             display: flex;
             flex-direction: column;
             z-index: 1000;
-            transition: width 0.25s, min-width 0.25s;
         }
         #sidebar.collapsed { width: 0; min-width: 0; overflow: hidden; }
         #sidebar-header {
@@ -129,7 +128,6 @@
             align-items: center;
             justify-content: center;
             font-size: 18px;
-            transition: left 0.25s;
         }
         #toggle-btn.open { left: 370px; }
         #map { flex: 1; height: 100vh; background: #111; }
@@ -258,7 +256,6 @@
             flex-direction: column;
             overflow: hidden;
             box-shadow: 0 4px 24px rgba(0,0,0,0.4);
-            transition: left 0.25s;
         }
         .side-panel.visible { display: flex; }
         .side-panel.sidebar-closed { left: 50px; }
@@ -524,7 +521,13 @@ window.cacheStats = () => console.table([...cacheTable.values()].map(e => ({
     expiresInSec: Math.max(0, Math.round((e.expires - Date.now()) / 1000))
 })));
 const fetchJson = (url) => fetch(url, { signal: AbortSignal.timeout(15000) })
-    .then(r => r.ok ? r.json() : Promise.reject(Object.assign(new Error(`HTTP ${r.status}`), { status: r.status })));
+    .then(async r => {
+        let body = null;
+        try { body = await r.json(); } catch (e) { if (r.ok) throw e; }
+        const notFound = r.status === 404 || String(body?.error ?? '').toLowerCase() === 'not found';
+        if (r.ok && !notFound) return body;
+        throw Object.assign(new Error(notFound ? 'not found' : `HTTP ${r.status}`), { status: notFound ? 404 : r.status });
+    });
 
 function routeIdFor(line) {
     const value = String(line || '');
@@ -558,15 +561,15 @@ async function fetchRouteFull(line, directionId, routeIdOverride = null) {
     const key = `${ridValue}_${directionId}`;
     if (routeFullInflight[key]) return routeFullInflight[key];
     const promise = (async () => {
-        let stopsOk = true;
+        let stopsOk = true, stopsMissing = false;
         const [shapeData, stopsData] = await Promise.all([
             getRouteShape(ridValue, directionId),
-            getRouteStopsRaw(ridValue, directionId).catch(() => { stopsOk = false; return {}; })
+            getRouteStopsRaw(ridValue, directionId).catch(err => { stopsOk = false; stopsMissing = err?.status === 404; return {}; })
         ]);
         const coords = unpackCoords(shapeData);
         const stops = parseStops(stopsData.stops);
         if (stopsOk) routeStops[key] = stops;
-        return { coords, stops, stopsOk, headsign: stops.length ? stops[stops.length - 1].name : null };
+        return { coords, stops, stopsOk, stopsDone: stopsOk || stopsMissing, headsign: stops.length ? stops[stops.length - 1].name : null };
     })();
     routeFullInflight[key] = promise;
     const done = () => { delete routeFullInflight[key]; };
@@ -616,7 +619,10 @@ function retryReverseDirection(line, routeIdOverride, key) {
                     delete routeDirRetry[key];
                     return;
                 }
-            } catch (e) { console.error(e); }
+            } catch (e) {
+                if (e?.status === 404) { delete routeDirRetry[key]; return; }
+                console.error(e);
+            }
             attempt++;
             schedule();
         }, retryDelay(attempt));
@@ -639,7 +645,7 @@ function ensureRouteDirections(line, onReady, routeIdOverride = null) {
         finish(uniqueDirections(line, dirs));
         if (reverseFailed) retryReverseDirection(line, routeIdOverride, key);
         else if (routeDirRetry[key]) { clearTimeout(routeDirRetry[key]); delete routeDirRetry[key]; }
-    }).catch(() => finish([{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }], false));
+    }).catch(err => finish([{ direction_id: 0, headsign: (lineLabels[line] || ['', line])[1] }], err?.status === 404));
 }
 function getRouteLabels(line, fetchMissing = true, routeIdOverride = null) {
     const key = routeIdOverride || line;
@@ -711,6 +717,10 @@ async function fetchStopArrivals(stop, silent = false) {
     } catch (e) {
         if (_currentStop !== stop) return;
         _stopFailed = true;
+        if (e?.status === 404) {
+            renderArrivals([], []);
+            return;
+        }
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
         clearTimeout(_stopRetryTimer);
         _stopRetryTimer = setTimeout(() => {
@@ -863,7 +873,7 @@ async function loadRoutesData() {
             return true;
         }
         return false;
-    } catch (e) { console.error('Falha ao carregar linhas UNIR', e); return false; }
+    } catch (e) { console.error('Falha ao carregar linhas UNIR', e); return e?.status === 404 ? null : false; }
 }
 function sortedLines() {
     return Object.keys(lineLabels).sort((a, b) => {
@@ -925,15 +935,17 @@ async function buildSidebar() {
     });
     let attempt = 0;
     const retryLoad = async () => {
-        if (await loadRoutesData()) {
+        const ok = await loadRoutesData();
+        if (ok) {
             lines = sortedLines();
             renderList(searchInput.value);
             return;
         }
+        if (ok === null) return;
         attempt++;
         setTimeout(retryLoad, Math.min(3000 * 2 ** attempt, 30000));
     };
-    if (!loaded) setTimeout(retryLoad, 3000);
+    if (loaded === false) setTimeout(retryLoad, 3000);
 }
 function dist2(lat1, lng1, lat2, lng2) {
     const dlat = lat1 - lat2, dlng = (lng1 - lng2) * Math.cos(lat1 * Math.PI / 180);
@@ -963,7 +975,7 @@ function getRouteStops(line, directionId) {
             routeStops[key] = stops;
             routeStops[`${rid}_${directionId}`] = stops;
         })
-        .catch(() => {});
+        .catch(err => { if (err?.status === 404) routeStops[key] = []; });
     return [];
 }
 
@@ -1122,7 +1134,7 @@ function showRouteFromSidebar(line, directionId, routeIdOverride = null) {
     clearRouteLayer();
     runRouteAttempt(reqId, async () => {
         try {
-            const { coords, stops, stopsOk } = await fetchRouteFull(line, directionId, routeIdOverride);
+            const { coords, stops, stopsDone } = await fetchRouteFull(line, directionId, routeIdOverride);
             if (reqId !== routeRequestId) return true;
             if (coords.length) {
                 const color = getBusColor(line, routeIdOverride);
@@ -1132,8 +1144,8 @@ function showRouteFromSidebar(line, directionId, routeIdOverride = null) {
                 }
                 if (!stopLayers.length) renderRouteStopMarkers(stops, color);
             }
-            return stopsOk;
-        } catch (e) { console.error(e); return false; }
+            return stopsDone;
+        } catch (e) { if (e?.status === 404) return true; console.error(e); return false; }
     });
 }
 function drawRouteFromBus(line, directionId, routeIdOverride = null) {
@@ -1142,15 +1154,15 @@ function drawRouteFromBus(line, directionId, routeIdOverride = null) {
     clearRouteLayer();
     runRouteAttempt(reqId, async () => {
         try {
-            const { coords, stops, stopsOk } = await fetchRouteFull(line, directionId, routeIdOverride);
+            const { coords, stops, stopsDone } = await fetchRouteFull(line, directionId, routeIdOverride);
             if (reqId !== routeRequestId) return true;
             if (coords.length) {
                 const color = getBusColor(line, routeIdOverride);
                 if (!currentRouteLayer) drawRoutePolyline(coords, color, 3, { interactive: false });
                 if (!stopLayers.length) renderRouteStopMarkers(stops, color);
             }
-            return stopsOk;
-        } catch (e) { console.error(e); return false; }
+            return stopsDone;
+        } catch (e) { if (e?.status === 404) return true; console.error(e); return false; }
     });
 }
 function clearRouteLayer() {
