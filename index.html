@@ -483,6 +483,7 @@ let userMarker = null;
 let userPos    = null;
 let liveData   = [];
 let _currentStop      = null;
+let _stopArrivals     = null;
 let _stopRefreshTimer = null;
 let _stopRetryTimer   = null;
 let _stopRetryAttempt = 0;
@@ -492,6 +493,7 @@ function closeStopPanel() {
     clearInterval(_stopRefreshTimer);
     _stopRefreshTimer = null;
     _currentStop = null;
+    _stopArrivals = null;
     clearStopRetry();
 }
 function clearStopRetry() {
@@ -704,13 +706,12 @@ const toNum = value => {
     return Number.isFinite(n) ? n : null;
 };
 function realtimeQueries(schedule) {
-    const { secs: nowSecs } = lisbonNow();
-    const nowEpoch = Date.now() / 1000;
+    const { secs: nowSecs, dayStart } = lisbonClock();
     const queries = [];
     for (const d of schedule) {
         if (queries.length >= 80) break;
         if (!d.tripId || d.secs < nowSecs - 1800 || d.secs > nowSecs + 5400) continue;
-        queries.push({ d, key: `${d.tripId}@${Math.round(nowEpoch + d.secs - nowSecs)}` });
+        queries.push({ d, key: `${d.tripId}@${dayStart + d.secs}` });
     }
     return queries;
 }
@@ -733,12 +734,18 @@ async function fetchRealtime(queries) {
     return realtime;
 }
 const LISBON_TZ = 'Europe/Lisbon';
-function lisbonNow() {
+function lisbonNow(ms = Date.now()) {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
         timeZone: LISBON_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-    }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
     return { date: `${p.year}-${p.month}-${p.day}`, secs: (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) };
+}
+function lisbonClock() {
+    const ms = Date.now();
+    const { secs } = lisbonNow(ms);
+    const epoch = Math.floor(ms / 1000);
+    return { secs, dayStart: epoch - secs };
 }
 function fetchStopSchedule(stop) {
     const date = lisbonNow().date;
@@ -749,8 +756,7 @@ function fetchStopSchedule(stop) {
         }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs));
 }
 function mergeArrivals(realtime, schedule) {
-    const { secs: nowSecs } = lisbonNow();
-    const nowEpoch = Date.now() / 1000;
+    const { secs: nowSecs, dayStart } = lisbonClock();
     const rows = [];
     schedule.forEach(d => {
         const r = realtime.get(d);
@@ -759,8 +765,8 @@ function mergeArrivals(realtime, schedule) {
             return;
         }
         if (r.status === 'passed') return;
-        const secs = nowSecs + (r.arrival - nowEpoch);
-        if (secs >= nowSecs - 60) rows.push({ type: 'rt', line: d.line, headsign: d.headsign, secs });
+        const secs = r.arrival - dayStart;
+        if (secs >= nowSecs) rows.push({ type: 'rt', line: d.line, headsign: d.headsign, secs });
     });
     return rows.sort((a, b) => a.secs - b.secs || (a.type === 'rt' ? 0 : 1) - (b.type === 'rt' ? 0 : 1));
 }
@@ -779,6 +785,7 @@ async function fetchStopArrivals(stop, silent = false) {
     } catch (e) {
         if (_currentStop !== stop) return;
         if (e?.status !== 404) {
+            _stopArrivals = null;
             _stopFailed = true;
             stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
             clearTimeout(_stopRetryTimer);
@@ -796,6 +803,7 @@ async function fetchStopArrivals(stop, silent = false) {
     } catch (e) {}
     if (_currentStop !== stop) return;
     clearStopRetry();
+    _stopArrivals = { stop, realtime, schedule };
     renderArrivals(realtime, schedule);
 }
 function renderArrivals(realtime, schedule) {
@@ -846,6 +854,7 @@ async function openStopPanel(stop) {
         secondsSince++;
         const nameEl = document.getElementById('stop-panel-name');
         if (nameEl) nameEl.title = `Atualizado há ${secondsSince}s`;
+        if (secondsSince % 5 === 0 && secondsSince < 15 && _stopArrivals && _stopArrivals.stop === stop) renderArrivals(_stopArrivals.realtime, _stopArrivals.schedule);
         if (secondsSince >= 15) {
             secondsSince = 0;
             if (!document.hidden && !_stopFailed) fetchStopArrivals(stop, true);
