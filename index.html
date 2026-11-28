@@ -137,10 +137,13 @@
             body { position: relative; overflow: visible; }
             html, body { height: 100dvh; max-height: 100dvh; }
             #map { width: 100vw; height: 100dvh; overflow: hidden; }
-            #sidebar { position: absolute; top: 0; left: 0; bottom: 0; height: 100dvh; z-index: 1500; }
+            #sidebar { position: absolute; top: 0; left: 0; bottom: 0; height: 100dvh; z-index: 1500; min-width: 0; }
             #toggle-btn { width: 42px; height: 42px; font-size: 24px; }
-            #toggle-btn.open { left: calc(var(--panel-w) - 26px); }
+            :root { --panel-w: min(360px, 85vw); }
+            #toggle-btn.open { left: calc(var(--panel-w) + min(8px, (100vw - var(--panel-w) - 42px) / 2)); }
             .bus-wrapper { transform: scale(0.9); }
+            body.sidebar-open .side-panel,
+            body.sidebar-open #dashboard { display: none !important; }
         }
         #dashboard {
             position: absolute; top: 10px; right: 10px; z-index: 1000;
@@ -214,19 +217,7 @@
             align-items: center;
             justify-content: center;
         }
-        .neon-box {
-            width: 12px; height: 12px;
-            border: 2px solid var(--c-blue);
-            background: color-mix(in srgb, var(--c-blue) 40%, transparent);
-            box-shadow: 0 0 10px var(--c-blue), inset 0 0 4px var(--c-blue);
-            animation: pulse-neon 2s infinite;
-            box-sizing: border-box;
-        }
-        @keyframes pulse-neon {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.2); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
+        .user-person { width: 19px; height: 21px; display: block; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
 
         #variant-btns { display: flex; flex-direction: column; gap: 6px; }
         .variant-heading { font-size: 11px; color: var(--muted); font-weight: 700; padding: 2px 1px; }
@@ -287,9 +278,8 @@
         .stop-arrival-row { display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-bottom: 1px solid var(--border); }
         .stop-arrival-row:last-child { border-bottom: none; }
         .stop-arrival-time { font-size: 12px; font-weight: 700; color: var(--c-blue); flex-shrink: 0; }
-        .stop-arrival-time-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
-        .stop-arrival-delay { font-size: 9px; font-weight: 600; line-height: 1; }
         .stop-arrival-row.sched .stop-arrival-time { color: var(--muted); }
+        .stop-arrival-row.rt .stop-arrival-time { color: var(--c-blue); }
         .panel-info-col { flex: 1; min-width: 0; }
         .retry-btn {
             margin-left: 8px;
@@ -320,9 +310,37 @@
         .bus-panel-nextstop { font-size: 10px; color: var(--muted); margin-top: 1px; }
         .stop-arrival-dest { font-size: 11px; color: var(--text); flex: 1; min-width: 0; }
         .clickable { cursor: pointer; }
+        #help-btn { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border2); background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+        #help-btn:hover { color: var(--text); border-color: var(--muted); }
+        #intro { position: fixed; inset: 0; z-index: 5000; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; padding: 14px; }
+        #intro.visible { display: flex; }
+        .intro-card { position: relative; max-height: calc(100dvh - 24px); overflow-y: auto; width: 360px; max-width: 100%; background: var(--panel); border: 1px solid var(--border2); border-radius: 14px; padding: 22px 20px 16px; box-shadow: 0 8px 40px rgba(0,0,0,.55); }
+        .intro-vis { min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+        .intro-vis:empty { display: none; }
+        .intro-vis .ib { min-width: 40px; height: 24px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; }
+        .intro-mock { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; }
+        .intro-card h2 { font-size: 17px; margin-bottom: 8px; letter-spacing: -.2px; }
+        .intro-card p { font-size: 13px; line-height: 1.55; color: var(--muted); min-height: 40px; }
+        #intro.has-spot { background: transparent; }
+        #intro.has-spot .intro-card { position: fixed; width: min(340px, calc(100vw - 24px)); }
+        #intro-spot { display: none; position: fixed; border-radius: 12px; pointer-events: none; transition: all .25s; box-shadow: 0 0 0 9999px rgba(0,0,0,.68), 0 0 0 2px var(--c-blue), 0 0 18px 2px rgba(6,214,160,.6); }
+        #intro.has-spot #intro-spot { display: block; }
+        .intro-dots { display: flex; gap: 5px; justify-content: center; margin: 12px 0; }
+        .intro-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); }
+        .intro-dots i.on { background: var(--c-blue); }
+        .intro-btns { display: flex; gap: 8px; }
+        .intro-btns .vbtn { padding: 8px 12px; font-size: 12px; }
+        #intro-next { flex: 1; background: var(--c-blue); color: #111318; border-color: transparent; }
+        #intro-x { position: absolute; top: 6px; right: 6px; background: none; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 8px 10px; line-height: 1; }
+        #intro-x:hover { color: var(--text); }
+        @media (max-width: 768px) {
+            #help-btn { width: 34px; height: 34px; font-size: 15px; }
+            .intro-btns .vbtn { padding: 12px 14px; font-size: 13px; }
+            #intro-x { padding: 12px 14px; }
+        }
     </style>
 </head>
-<body>
+<body class="sidebar-open">
 <button id="toggle-btn" class="open">&#8249;</button>
 <div id="sidebar">
     <div id="sidebar-header">
@@ -331,6 +349,7 @@
             <h1>UNIR</h1>
             <p id="route-count">Linhas</p>
         </div>
+        <button id="help-btn" title="Ajuda">?</button>
     </div>
     <div id="search-wrap">
         <input id="search" type="text" placeholder="Escolha uma linha ou destino">
@@ -375,6 +394,11 @@
     </div>
 </div>
 <div id="map"></div>
+<div id="intro"><div id="intro-spot"></div><div class="intro-card" role="dialog" aria-label="Introdução"><button id="intro-x" title="Saltar">✕</button>
+    <div class="intro-vis" id="intro-vis"></div><h2 id="intro-title"></h2><p id="intro-text"></p>
+    <div class="intro-dots" id="intro-dots"></div>
+    <div class="intro-btns"><button class="vbtn" id="intro-prev">Anterior</button><button class="vbtn" id="intro-next"></button></div>
+</div></div>
 <div id="dashboard">
     <div id="counter">A ligar...</div>
     <div id="timestamp">A aguardar dados...</div>
@@ -418,13 +442,15 @@ const busPanelBody  = document.getElementById('bus-panel-body');
 const counterEl     = document.getElementById('counter');
 const timestampEl   = document.getElementById('timestamp');
 const staleWarningEl = document.getElementById('stale-warning');
-toggleBtn.addEventListener('click', () => {
-    const collapsed = sidebar.classList.toggle('collapsed');
+function setSidebar(collapsed) {
+    sidebar.classList.toggle('collapsed', collapsed);
     toggleBtn.classList.toggle('open', !collapsed);
+    document.body.classList.toggle('sidebar-open', !collapsed);
     toggleBtn.textContent = collapsed ? '›' : '‹';
     busPanel.classList.toggle('sidebar-closed', collapsed);
     stopPanel.classList.toggle('sidebar-closed', collapsed);
-});
+}
+toggleBtn.addEventListener('click', () => setSidebar(!sidebar.classList.contains('collapsed')));
 const routeColorMap = {};
 function getBusColor(line, routeId = '') {
     if (!line && !routeId) return '#ffffff';
@@ -448,6 +474,7 @@ let stopLayers        = [];
 let selectedLine      = null;
 let selectedDirection = null;
 let selectedRouteId = null;
+let renderRouteList = () => {};
 let busMarkers = {};
 const lineLabels = {};
 const lineOperators = {};  
@@ -480,7 +507,7 @@ map.on('locationfound', (e) => {
     if (!userMarker) {
         userMarker = L.marker(userPos, {
             zIndexOffset: 1000,
-            icon: L.divIcon({ className: 'user-location-marker', html: '<div class="neon-box"></div>', iconSize: [12, 12], iconAnchor: [6, 6] })
+            icon: L.divIcon({ className: 'user-location-marker', html: '<svg class="user-person" viewBox="3 2 18 20"><circle cx="12" cy="7" r="4" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2;stroke-linejoin:round"/></svg>', iconSize: [21, 21], iconAnchor: [10, 10] })
         }).addTo(map);
     } else {
         userMarker.setLatLng(userPos);
@@ -493,6 +520,7 @@ document.getElementById('gps-btn').addEventListener('click', () => {
 });
 const PROXY_BASE = 'https://unir-proxy.nunoptx.workers.dev'.replace(/\/+$/, '');
 const API_OPERATOR = 'unir';
+const normalize = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const noCacheFetch = (url, opts = {}) => fetch(url, { cache: 'no-store', ...opts });
 const api = (path, params = {}) => { const u = new URL(PROXY_BASE + path); u.searchParams.set('operator', API_OPERATOR); for (const [k,v] of Object.entries(params)) if (v !== undefined && v !== null) u.searchParams.set(k, v); return u.toString(); };
@@ -669,23 +697,24 @@ function getDirLabel(line, directionId, fetchMissing = true, routeIdOverride = n
     const labels = getRouteLabels(line, fetchMissing, routeIdOverride);
     return directionId === 0 ? labels[1] : labels[0];
 }
+const normalizeTripId = value => String(value ?? '').replace(/^(?:\[[^\]]+\])+/, '');
+const toNum = value => {
+    if (value == null || value === '') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+};
 async function fetchRealtimeArrivals(stop) {
-    const r = await noCacheFetch(`${PROXY_BASE}/${stop.id}/realtime`);
+    const r = await noCacheFetch(`${PROXY_BASE}/stop/${encodeURIComponent(stop.id)}/realtime`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error('Realtime indisponível');
     const json = await r.json();
-    const nowS = Date.now() / 1000;
-    return (json.realtime || [])
-        .map(x => {
-            const parts = String(x.trip_id || '').split(':');        
-            const line = parts[1] || '';
-            const dir = parts[parts.length - 2] === '2' ? 1 : 0;
-            const mins = Math.round((Number(x.realtime_arrival_epoch) - nowS) / 60);
-    const delayMin = Number.isFinite(x.delay) && Math.abs(x.delay) <= 1800 ? x.delay / 60 : null;
-    const schedEpoch = Number(x.scheduled_arrival_epoch) || (Number(x.realtime_arrival_epoch) - (Number.isFinite(x.delay) ? x.delay : 0));
-    return { route_short_name: line, trip_headsign: getDirLabel(line, dir), arrival_minutes: Math.max(0, mins), delay_minutes: delayMin, _mins: mins, _sched: schedEpoch };
-        })
-        .filter(a => a.route_short_name && Number.isFinite(a._mins) && a._mins >= -2)
-        .sort((a, b) => a._mins - b._mins);
+    return (json.realtime || []).map(x => {
+        const tripId = normalizeTripId(x.trip_id);
+        const parts = tripId.split(':');
+        const arrival = toNum(x.arrival_epoch);
+        const delay = toNum(x.delay);
+        const sched = toNum(x.scheduled_epoch) ?? (arrival != null && delay != null ? arrival - delay : null);
+        return { tripId, line: parts[1] || '', direction: parts[3] === '2' ? 1 : 0, arrival, delay, sched };
+    }).filter(x => x.tripId && x.arrival != null);
 }
 const LISBON_TZ = 'Europe/Lisbon';
 function lisbonNow() {
@@ -700,116 +729,103 @@ function fetchStopSchedule(stop) {
     return cached('schedule', `${stop.id}_${date}`, () => fetchJson(api(`/stop/${encodeURIComponent(stop.id)}/schedule`, { date, limit: 300 })))
         .then(json => (json.departures || []).map(d => {
             const [h, m, sec] = String(d.departure_time || d.arrival_time || '').split(':').map(Number);
-            return { line: d.route_short_name, headsign: d.trip_headsign, secs: h * 3600 + m * 60 + (sec || 0) };
+            return { line: d.route_short_name, headsign: d.trip_headsign, tripId: normalizeTripId(d.trip_id), secs: h * 3600 + m * 60 + (sec || 0) };
         }).filter(d => d.line && Number.isFinite(d.secs)).sort((a, b) => a.secs - b.secs));
 }
-function upcomingScheduled(list) {
+function mergeArrivals(realtime, schedule) {
     const { secs: nowSecs } = lisbonNow();
-    return list.filter(d => d.secs >= nowSecs);
+    const nowEpoch = Date.now() / 1000;
+    const toSecs = epoch => nowSecs + (epoch - nowEpoch);
+    const free = schedule.slice();
+    const rows = [];
+    [...realtime].sort((a, b) => a.arrival - b.arrival).forEach(r => {
+        const schedSecs = r.sched == null ? null : toSecs(r.sched);
+        let best = -1, bestScore = Infinity;
+        free.forEach((d, i) => {
+            const sameTrip = !!d.tripId && d.tripId === r.tripId;
+            if (schedSecs == null) {
+                if (sameTrip && best === -1) best = i;
+                return;
+            }
+            const diff = Math.abs(d.secs - schedSecs);
+            if (diff > 60 || !(sameTrip || (r.line && d.line === r.line))) return;
+            const score = (sameTrip ? 0 : 1000) + diff;
+            if (score < bestScore) { best = i; bestScore = score; }
+        });
+        const match = best === -1 ? null : free.splice(best, 1)[0];
+        if (r.arrival < nowEpoch - 60) return;
+        const line = match ? match.line : r.line;
+        if (!line || (!match && !lineLabels[line])) return;
+        rows.push({
+            type: 'rt',
+            line,
+            headsign: match ? match.headsign : getDirLabel(line, r.direction),
+            secs: toSecs(r.arrival)
+        });
+    });
+    free.forEach(d => {
+        if (d.secs >= nowSecs) rows.push({ type: 'sched', line: d.line, headsign: d.headsign, secs: d.secs });
+    });
+    return rows.sort((a, b) => a.secs - b.secs || (a.type === 'rt' ? 0 : 1) - (b.type === 'rt' ? 0 : 1));
+}
+function clockText(secs) {
+    const minutes = ((Math.floor(secs / 60) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 async function fetchStopArrivals(stop, silent = false) {
     if (!silent) {
         clearStopRetry();
         stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
     }
-    try {
-        const schedule = await fetchStopSchedule(stop);
-        if (_currentStop !== stop) return;
-        clearStopRetry();
-        renderArrivals([], schedule);
-    } catch (e) {
-        if (_currentStop !== stop) return;
+    const [scheduleResult, realtimeResult] = await Promise.allSettled([fetchStopSchedule(stop), fetchRealtimeArrivals(stop)]);
+    if (_currentStop !== stop) return;
+    const realtime = realtimeResult.status === 'fulfilled' ? realtimeResult.value : [];
+    const schedule = scheduleResult.status === 'fulfilled' ? scheduleResult.value : [];
+    const scheduleFailed = scheduleResult.status === 'rejected' && scheduleResult.reason?.status !== 404;
+    if (scheduleFailed && !realtime.length) {
         _stopFailed = true;
-        if (e?.status === 404) {
-            renderArrivals([], []);
-            return;
-        }
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
         clearTimeout(_stopRetryTimer);
         _stopRetryTimer = setTimeout(() => {
             _stopRetryTimer = null;
             if (_currentStop === stop) fetchStopArrivals(stop, true);
         }, retryDelay(_stopRetryAttempt++));
+        return;
     }
+    clearStopRetry();
+    renderArrivals(realtime, schedule);
 }
-function renderArrivals(data, schedule) {
-    const arrivals = data;
-    const { secs: nowSecs } = lisbonNow();
-    const nowEpoch = Date.now() / 1000;
-    const used = new Set();
-    const rt = data.map(a => ({ line: a.route_short_name, secs: nowSecs + (a._sched - nowEpoch) }));
-    const scheduled = upcomingScheduled(schedule).filter(d => {
-        const i = rt.findIndex((r, idx) => !used.has(idx) && r.line === d.line && Math.abs(r.secs - d.secs) <= 60);
-        if (i === -1) return true;
-        used.add(i);
-        return false;
-    });
-    if (!arrivals.length && !scheduled.length) {
+function renderArrivals(realtime, schedule) {
+    const rows = mergeArrivals(realtime, schedule);
+    const scrollTop = stopPanelBody.scrollTop;
+    if (!rows.length) {
         stopPanelBody.innerHTML = '<div class="side-panel-empty">Sem passagens previstas</div>';
         return;
     }
     stopPanelBody.innerHTML = '';
-    arrivals.forEach(a => {
-        const mins = a.arrival_minutes;
-        const timeText = mins === 0 ? 'A chegar' : `${mins} min`;
-        const colorKey = a.route_short_name;
-        const routeInfo = lineLabels[colorKey];
-        const dest = a.trip_headsign || (routeInfo ? `${routeInfo[0]} ↔ ${routeInfo[1]}` : '');
+    rows.forEach(item => {
         const badge = document.createElement('div');
         badge.className = 'stop-arrival-badge clickable';
-        badge.style.background = getBusColor(colorKey);
-        badge.title = `Ver linha ${colorKey}`;
-        badge.textContent = colorKey;
+        badge.style.background = getBusColor(item.line);
+        badge.title = `Ver linha ${item.line}`;
+        badge.textContent = item.line;
         badge.addEventListener('click', (e) => {
             e.stopPropagation();
             closeStopPanel();
-            selectLine(colorKey, null);
+            selectLine(item.line);
         });
         const destEl = document.createElement('div');
         destEl.className = 'stop-arrival-dest';
-        destEl.textContent = dest;
+        destEl.textContent = item.headsign || '';
         const timeEl = document.createElement('div');
         timeEl.className = 'stop-arrival-time';
-        timeEl.textContent = timeText;
-        const timeWrap = document.createElement('div');
-        timeWrap.className = 'stop-arrival-time-wrap';
-        timeWrap.appendChild(timeEl);
-        if (a.delay_minutes != null) {
-            const delay = Math.round(a.delay_minutes);
-            const delayEl = document.createElement('div');
-            delayEl.className = 'stop-arrival-delay';
-            delayEl.style.color = delay > 0 ? 'var(--c-red)' : delay < 0 ? 'var(--c-green)' : 'var(--muted)';
-            delayEl.textContent = delay > 0 ? `+${delay} min` : `${delay} min`;
-            timeWrap.appendChild(delayEl);
-        }
+        timeEl.textContent = clockText(item.secs);
         const row = document.createElement('div');
-        row.className = 'stop-arrival-row';
-        row.append(badge, destEl, timeWrap);
-        stopPanelBody.appendChild(row);
-    });
-    scheduled.forEach(d => {
-        const badge = document.createElement('div');
-        badge.className = 'stop-arrival-badge clickable';
-        badge.style.background = getBusColor(d.line);
-        badge.title = `Ver linha ${d.line}`;
-        badge.textContent = d.line;
-        badge.addEventListener('click', (e) => {
-            e.stopPropagation();
-            closeStopPanel();
-            selectLine(d.line, null);
-        });
-        const destEl = document.createElement('div');
-        destEl.className = 'stop-arrival-dest';
-        destEl.textContent = d.headsign || '';
-        const timeEl = document.createElement('div');
-        timeEl.className = 'stop-arrival-time';
-        const hh = Math.floor(d.secs / 3600) % 24, mm = Math.floor(d.secs / 60) % 60;
-        timeEl.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-        const row = document.createElement('div');
-        row.className = 'stop-arrival-row sched';
+        row.className = `stop-arrival-row ${item.type === 'rt' ? 'rt' : 'sched'}`;
         row.append(badge, destEl, timeEl);
         stopPanelBody.appendChild(row);
     });
+    stopPanelBody.scrollTop = scrollTop;
 }
 async function openStopPanel(stop) {
     _currentStop = stop;
@@ -873,6 +889,7 @@ async function loadRoutesData() {
             }
             applyLotColors(list);
             routesReady = true;
+            introRefresh();
             return true;
         }
         return false;
@@ -894,14 +911,14 @@ async function buildSidebar() {
     const circularSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 0 1 7.39 16.74M12 2v4M19.39 18.74l-3.06-1.47M12 22a10 10 0 0 1-7.39-16.74M12 22v-4M4.61 5.26l3.06 1.47" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
     function renderList(filter) {
         routeListEl.innerHTML = '';
-        const q = (filter || '').toLowerCase().trim();
+        const q = normalize(filter);
         let shown = 0;
         lines.forEach(line => {
             if (activeOps.size === 1 && ![...activeOps].some(op => lineOperators[line]?.has(op))) return;
             const info   = lineLabels[line];
             const origin = info ? info[0] : '';
             const dest   = info ? info[1] : '';
-            if (q && !(line.toLowerCase().includes(q) || dest.toLowerCase().includes(q) || origin.toLowerCase().includes(q))) return;
+            if (q && !(normalize(line).includes(q) || normalize(dest).includes(q) || normalize(origin).includes(q))) return;
             const item = document.createElement('div');
             item.className = 'route-item' + (line === selectedLine ? ' active' : '');
             const badge = document.createElement('div');
@@ -914,12 +931,13 @@ async function buildSidebar() {
                 ? `<span class="route-arrow circular">${circularSvg}</span><span class="route-endpoint">${esc(dest || origin)}</span>`
                 : `<span class="route-endpoint">${esc(origin || line)}</span><span class="route-arrow">${arrowSvg}</span><span class="route-endpoint">${esc(dest || '')}</span>`;
             item.append(badge, lbl);
-            item.addEventListener('click', () => selectLine(line, renderList));
+            item.addEventListener('click', () => selectLine(line));
             routeListEl.appendChild(item);
             shown++;
         });
         document.getElementById('route-count').textContent = `${shown} Linhas`;
     }
+    renderRouteList = renderList;
     renderList('');
     searchInput.addEventListener('input', e => renderList(e.target.value));
     const opBtns = [...document.querySelectorAll('#op-filter .op-btn')];
@@ -942,6 +960,7 @@ async function buildSidebar() {
         if (ok) {
             lines = sortedLines();
             renderList(searchInput.value);
+            introRefresh();
             return;
         }
         if (ok === null) return;
@@ -982,6 +1001,7 @@ function getRouteStops(line, directionId) {
     return [];
 }
 
+let busPanelKey = '';
 function updateBusPanel() {
     if (stopPanel.classList.contains('visible') || !selectedLine) {
         busPanel.classList.remove('visible');
@@ -989,26 +1009,32 @@ function updateBusPanel() {
     }
     const info  = getRouteLabels(selectedLine);
     const color = getBusColor(selectedLine);
+    const title = info ? `${info[0]} ↔ ${info[1]}` : selectedLine;
+    const dest = info
+        ? (selectedDirection === 0 ? info[1] : selectedDirection === 1 ? info[0] : title)
+        : `Sentido ${selectedDirection}`;
+    const buses = liveData
+        .filter(b => b.line === selectedLine && (selectedDirection === null || b.directionId === selectedDirection))
+        .map(bus => ({ bus, nextStop: getNextStop(bus) }));
+    const key = [selectedLine, selectedDirection, color, title, dest,
+        ...buses.map(({ bus, nextStop }) => `${bus.markerKey}:${bus.id}:${bus.directionId}:${bus.routeId}:${nextStop ? nextStop.name : ''}`)].join('|');
+    busPanel.classList.add('visible');
+    if (key === busPanelKey) return;
+    busPanelKey = key;
     document.getElementById('bus-panel-badge').textContent      = selectedLine;
     document.getElementById('bus-panel-badge').style.background = color;
-    document.getElementById('bus-panel-title').textContent      = info ? `${info[0]} ↔ ${info[1]}` : selectedLine;
+    document.getElementById('bus-panel-title').textContent      = title;
     document.getElementById('bus-panel-subtitle').textContent   = 'Autocarros em circulação';
-    const buses = liveData.filter(b =>
-        b.line === selectedLine && (selectedDirection === null || b.directionId === selectedDirection));
     busPanelBody.innerHTML = '';
     if (!buses.length) {
         busPanelBody.innerHTML = '<div class="side-panel-empty">Nenhum autocarro em circulação</div>';
-        busPanel.classList.add('visible');
         return;
     }
-    const dest = info
-        ? (selectedDirection === 0 ? info[1] : selectedDirection === 1 ? info[0] : `${info[0]} ↔ ${info[1]}`)
-        : `Sentido ${selectedDirection}`;
     const dirLbl = document.createElement('div');
     dirLbl.className = 'bus-panel-dir';
     dirLbl.textContent = `→ ${dest}`;
     busPanelBody.appendChild(dirLbl);
-    buses.forEach(bus => {
+    buses.forEach(({ bus, nextStop }) => {
         const dot = document.createElement('div');
         dot.className = 'bus-panel-dot';
         dot.style.background = color;
@@ -1018,7 +1044,6 @@ function updateBusPanel() {
         idEl.className = 'bus-panel-id';
         idEl.textContent = bus.id;
         right.appendChild(idEl);
-        const nextStop = getNextStop(bus);
         if (nextStop) {
             const stopEl = document.createElement('div');
             stopEl.className = 'bus-panel-nextstop';
@@ -1038,7 +1063,6 @@ function updateBusPanel() {
         });
         busPanelBody.appendChild(row);
     });
-    busPanel.classList.add('visible');
 }
 function makeStopMarker(stop, { radius, fillColor, weight = 2, color = '#fff' }) {
     const marker = L.circleMarker([stop.lat, stop.lng], { radius, color, weight, fillColor, fillOpacity: 1, interactive: true })
@@ -1047,12 +1071,13 @@ function makeStopMarker(stop, { radius, fillColor, weight = 2, color = '#fff' })
     marker.on('click', (e) => { L.DomEvent.stopPropagation(e); openStopPanel(stop); });
     return marker;
 }
-function selectLine(line, renderListFn) {
+function selectLine(line) {
     selectedLine = line;
     selectedDirection = null;
     selectedRouteId = null;
     closeStopPanel();
-    if (renderListFn) renderListFn(searchInput.value);
+    renderRouteList(searchInput.value);
+    routeListEl.querySelector('.route-item.active')?.scrollIntoView({ block: 'nearest' });
     variantBtns.innerHTML = '';
     variantBar.classList.add('visible');
 
@@ -1182,7 +1207,9 @@ function formatTimestamp(bus) {
 function formatElapsed(elapsedMinutes) {
     if (elapsedMinutes < 60) return `há ${elapsedMinutes} minuto${elapsedMinutes === 1 ? '' : 's'}`;
     const hours = Math.floor(elapsedMinutes / 60);
-    return `há ${hours} hora${hours === 1 ? '' : 's'}`;
+    if (elapsedMinutes < 1440) return `há ${hours} hora${hours === 1 ? '' : 's'}`;
+    const days = Math.floor(elapsedMinutes / 1440);
+    return `há ${days} dia${days === 1 ? '' : 's'}`;
 }
 let staleDismissed = false;
 let wasStale        = false;
@@ -1358,17 +1385,119 @@ async function toggleAllStops() {
     btn.classList.add('active');
     btn.querySelector('svg').style.stroke = 'var(--c-blue)';
     try {
-        (await loadAllStops()).forEach(stop => {
+        const stops = await loadAllStops();
+        if (!allStopsVisible || allStopMarkers.length) return;
+        stops.forEach(stop => {
             allStopMarkers.push(makeStopMarker(stop, { radius: 3, weight: 1.5, fillColor: '#555' }));
         });
     } catch (e) {
         console.error('Falha ao carregar paragens', e);
+        if (!allStopsVisible) return;
         allStopsVisible = false;
         btn.classList.remove('active');
         btn.querySelector('svg').style.stroke = 'var(--muted)';
     }
 }
 document.getElementById('stops-btn').addEventListener('click', toggleAllStops);
+
+const INTRO_KEY = 'unir_intro_v1';
+const introEl = document.getElementById('intro'), introCard = introEl.querySelector('.intro-card'), introSpot = document.getElementById('intro-spot');
+const introNext = document.getElementById('intro-next'), introPrev = document.getElementById('intro-prev');
+const introVisEl = document.getElementById('intro-vis');
+const isLightHex = c => {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) return false;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+};
+function lineBadgesVis() {
+    const lines = sortedLines();
+    const step = Math.max(1, Math.floor(lines.length / 7));
+    return lines.filter((_, i) => i % step === 0).slice(0, 7).map(l => {
+        const c = getBusColor(l);
+        return `<span class="ib" style="background:${c};color:${isLightHex(c) ? '#111318' : '#fff'}">${esc(l)}</span>`;
+    }).join('');
+}
+const mockRow = (cls, dest, time) => `<div class="stop-arrival-row ${cls}"><div class="stop-arrival-badge" style="background:var(--c-blue);color:#111318">1</div><div class="stop-arrival-dest">${dest}</div><div class="stop-arrival-time">${time}</div></div>`;
+const mockStop = `<div class="intro-mock">${mockRow('rt', 'Centro', '21:26')}${mockRow('rt', 'Centro', '21:40')}${mockRow('sched', 'Centro', '21:55')}</div>`;
+const introSteps = [
+    { v: lineBadgesVis, t: 'Mapa de autocarros em tempo real', p: 'Cada ponto no mapa é um autocarro da UNIR e mostra o respetivo número da linha. Toque num para ver o respetivo percurso e paragens.' },
+    { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino, escolha a variante e o sentido para ver o percurso e as paragens.' },
+    { target: '#op-filter', sb: 'open', t: 'Lotes', p: 'Filtre as linhas por lote. Toque novamente no lote ativo para voltar a ver todas.' },
+    { target: '#toggle-btn', sb: 'open', t: 'Recolher o painel', p: 'Esconda ou mostre o painel para ver o mapa inteiro.' },
+    { target: '#stops-btn', sb: 'close', t: 'Paragens', p: 'Mostra todas as paragens. Toque numa para ver as próximas passagens.' },
+    { v: mockStop, t: 'Horários e tempo real', p: 'Os horários a verde são previsões em tempo real. Os horários a cinzento são o planeado.' },
+    { target: '#gps-btn', sb: 'close', t: 'A sua localização', p: 'Centra o mapa onde você está.' }
+];
+let introIdx = 0, introSidebarCollapsed = false;
+const introVisOf = st => typeof st.v === 'function' ? st.v() : (st.v || '');
+function introPlace() {
+    const st = introSteps[introIdx], el = st.target && document.querySelector(st.target), r = el && el.getBoundingClientRect();
+    const has = !!(r && r.width);
+    introEl.classList.toggle('has-spot', has);
+    if (!has) { introCard.style.left = introCard.style.top = ''; return; }
+    const pad = 6, vw = innerWidth, vh = innerHeight, cw = introCard.offsetWidth, ch = introCard.offsetHeight;
+    Object.assign(introSpot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
+    let x, y;
+    if (vw <= 768) { x = (vw - cw) / 2; y = (r.top + r.height / 2 > vh / 2) ? 12 : vh - ch - 12; }
+    else {
+        x = r.right + pad + 16 + cw <= vw ? r.right + pad + 16 : r.left - pad - 16 - cw;
+        y = Math.min(Math.max(r.top + r.height / 2 - ch / 2, 12), vh - ch - 12);
+    }
+    introCard.style.left = Math.max(12, x) + 'px';
+    introCard.style.top = Math.max(12, y) + 'px';
+}
+function introRefresh() {
+    if (!introEl.classList.contains('visible')) return;
+    introVisEl.innerHTML = introVisOf(introSteps[introIdx]);
+    introPlace();
+}
+function introRender() {
+    const st = introSteps[introIdx], last = introIdx === introSteps.length - 1;
+    if (st.sb === 'open') setSidebar(false);
+    else if (st.sb === 'close' && innerWidth <= 768) setSidebar(true);
+    introVisEl.innerHTML = introVisOf(st);
+    document.getElementById('intro-title').textContent = st.t;
+    document.getElementById('intro-text').textContent = st.p;
+    document.getElementById('intro-dots').innerHTML = introSteps.map((_, i) => `<i class="${i === introIdx ? 'on' : ''}"></i>`).join('');
+    introNext.textContent = last ? 'Começar' : 'Seguinte';
+    introPrev.style.display = introIdx ? '' : 'none';
+    introPlace();
+    introNext.focus({ preventScroll: true });
+    setTimeout(() => introEl.classList.contains('visible') && introPlace(), 320);
+}
+function introOpen() {
+    if (introEl.classList.contains('visible')) return;
+    introIdx = 0;
+    introSidebarCollapsed = sidebar.classList.contains('collapsed');
+    introEl.classList.add('visible');
+    introRender();
+}
+function introClose() {
+    introEl.classList.remove('visible', 'has-spot');
+    setSidebar(introSidebarCollapsed);
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+}
+function introStep(d) {
+    const n = introIdx + d;
+    if (n < 0) return;
+    if (n >= introSteps.length) { introClose(); return; }
+    introIdx = n;
+    introRender();
+}
+introNext.addEventListener('click', () => introStep(1));
+introPrev.addEventListener('click', () => introStep(-1));
+document.getElementById('intro-x').addEventListener('click', introClose);
+document.getElementById('help-btn').addEventListener('click', introOpen);
+window.addEventListener('resize', () => introEl.classList.contains('visible') && introPlace());
+document.addEventListener('keydown', e => {
+    if (!introEl.classList.contains('visible')) return;
+    if (e.key === 'Escape') introClose();
+    else if (e.key === 'ArrowRight') introStep(1);
+    else if (e.key === 'ArrowLeft') introStep(-1);
+});
+let introSeen = false;
+try { introSeen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
+if (!introSeen) introOpen();
 
 </script>
 
