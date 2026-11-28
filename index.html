@@ -1432,8 +1432,8 @@ function lineBadgesVis() {
 const mockRow = (cls, dest, time) => `<div class="stop-arrival-row ${cls}"><div class="stop-arrival-badge" style="background:var(--c-blue);color:#111318">1</div><div class="stop-arrival-dest">${dest}</div><div class="stop-arrival-time">${time}</div></div>`;
 const mockStop = `<div class="intro-mock">${mockRow('rt', 'Centro', '21:26')}${mockRow('rt', 'Centro', '21:40')}${mockRow('sched', 'Centro', '21:55')}</div>`;
 const introSteps = [
-    { v: lineBadgesVis, t: 'Mapa de autocarros em tempo real', p: 'Cada ponto no mapa é um autocarro da UNIR e mostra o respetivo número da linha. Toque num para ver o respetivo percurso e paragens.' },
-    { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino, escolha a variante e o sentido para ver o percurso e as paragens.' },
+    { v: lineBadgesVis, t: 'Mapa de autocarros em tempo real', p: 'Cada ponto no mapa é um autocarro. A cor indica a linha e a seta o sentido de movimento. Toque num para ver a respetiva linha.' },
+    { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino e selecione a variente e direção para ver o percurso e as paragens.' },
     { target: '#op-filter', sb: 'open', t: 'Lotes', p: 'Filtre as linhas por lote. Toque novamente no lote ativo para voltar a ver todas.' },
     { target: '#toggle-btn', sb: 'open', t: 'Recolher o painel', p: 'Esconda ou mostre o painel para ver o mapa inteiro.' },
     { target: '#stops-btn', sb: 'close', t: 'Paragens', p: 'Mostra todas as paragens. Toque numa para ver as próximas passagens.' },
