@@ -703,18 +703,34 @@ const toNum = value => {
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
 };
-async function fetchRealtimeArrivals(stop) {
-    const r = await noCacheFetch(`${PROXY_BASE}/stop/${encodeURIComponent(stop.id)}/realtime`, { signal: AbortSignal.timeout(8000) });
+function realtimeQueries(schedule) {
+    const { secs: nowSecs } = lisbonNow();
+    const nowEpoch = Date.now() / 1000;
+    const queries = [];
+    for (const d of schedule) {
+        if (queries.length >= 80) break;
+        if (!d.tripId || d.secs < nowSecs - 1800 || d.secs > nowSecs + 5400) continue;
+        queries.push({ d, key: `${d.tripId}@${Math.round(nowEpoch + d.secs - nowSecs)}` });
+    }
+    return queries;
+}
+async function fetchRealtime(queries) {
+    const realtime = new Map();
+    if (!queries.length) return realtime;
+    const query = queries.map(x => `q=${encodeURIComponent(x.key)}`).join('&');
+    const r = await noCacheFetch(`${PROXY_BASE}/realtime?${query}`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error('Realtime indisponível');
     const json = await r.json();
-    return (json.realtime || []).map(x => {
-        const tripId = normalizeTripId(x.trip_id);
-        const parts = tripId.split(':');
+    const byKey = new Map();
+    (json.realtime || []).forEach(x => {
+        const status = x.status;
         const arrival = toNum(x.arrival_epoch);
-        const delay = toNum(x.delay);
-        const sched = toNum(x.scheduled_epoch) ?? (arrival != null && delay != null ? arrival - delay : null);
-        return { tripId, line: parts[1] || '', direction: parts[3] === '2' ? 1 : 0, arrival, delay, sched };
-    }).filter(x => x.tripId && x.arrival != null);
+        if (status === 'passed' || ((status === 'live' || status === 'estimated') && arrival != null)) byKey.set(x.q, { status, arrival });
+    });
+    queries.forEach(x => {
+        if (byKey.has(x.key)) realtime.set(x.d, byKey.get(x.key));
+    });
+    return realtime;
 }
 const LISBON_TZ = 'Europe/Lisbon';
 function lisbonNow() {
@@ -735,36 +751,16 @@ function fetchStopSchedule(stop) {
 function mergeArrivals(realtime, schedule) {
     const { secs: nowSecs } = lisbonNow();
     const nowEpoch = Date.now() / 1000;
-    const toSecs = epoch => nowSecs + (epoch - nowEpoch);
-    const free = schedule.slice();
     const rows = [];
-    [...realtime].sort((a, b) => a.arrival - b.arrival).forEach(r => {
-        const schedSecs = r.sched == null ? null : toSecs(r.sched);
-        let best = -1, bestScore = Infinity;
-        free.forEach((d, i) => {
-            const sameTrip = !!d.tripId && d.tripId === r.tripId;
-            if (schedSecs == null) {
-                if (sameTrip && best === -1) best = i;
-                return;
-            }
-            const diff = Math.abs(d.secs - schedSecs);
-            if (diff > 60 || !(sameTrip || (r.line && d.line === r.line))) return;
-            const score = (sameTrip ? 0 : 1000) + diff;
-            if (score < bestScore) { best = i; bestScore = score; }
-        });
-        const match = best === -1 ? null : free.splice(best, 1)[0];
-        if (r.arrival < nowEpoch - 60) return;
-        const line = match ? match.line : r.line;
-        if (!line || (!match && !lineLabels[line])) return;
-        rows.push({
-            type: 'rt',
-            line,
-            headsign: match ? match.headsign : getDirLabel(line, r.direction),
-            secs: toSecs(r.arrival)
-        });
-    });
-    free.forEach(d => {
-        if (d.secs >= nowSecs) rows.push({ type: 'sched', line: d.line, headsign: d.headsign, secs: d.secs });
+    schedule.forEach(d => {
+        const r = realtime.get(d);
+        if (!r) {
+            if (d.secs >= nowSecs) rows.push({ type: 'sched', line: d.line, headsign: d.headsign, secs: d.secs });
+            return;
+        }
+        if (r.status === 'passed') return;
+        const secs = nowSecs + (r.arrival - nowEpoch);
+        if (secs >= nowSecs - 60) rows.push({ type: 'rt', line: d.line, headsign: d.headsign, secs });
     });
     return rows.sort((a, b) => a.secs - b.secs || (a.type === 'rt' ? 0 : 1) - (b.type === 'rt' ? 0 : 1));
 }
@@ -777,21 +773,28 @@ async function fetchStopArrivals(stop, silent = false) {
         clearStopRetry();
         stopPanelBody.innerHTML = '<div class="side-panel-empty">A carregar...</div>';
     }
-    const [scheduleResult, realtimeResult] = await Promise.allSettled([fetchStopSchedule(stop), fetchRealtimeArrivals(stop)]);
-    if (_currentStop !== stop) return;
-    const realtime = realtimeResult.status === 'fulfilled' ? realtimeResult.value : [];
-    const schedule = scheduleResult.status === 'fulfilled' ? scheduleResult.value : [];
-    const scheduleFailed = scheduleResult.status === 'rejected' && scheduleResult.reason?.status !== 404;
-    if (scheduleFailed && !realtime.length) {
-        _stopFailed = true;
-        stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
-        clearTimeout(_stopRetryTimer);
-        _stopRetryTimer = setTimeout(() => {
-            _stopRetryTimer = null;
-            if (_currentStop === stop) fetchStopArrivals(stop, true);
-        }, retryDelay(_stopRetryAttempt++));
-        return;
+    let schedule = [];
+    try {
+        schedule = await fetchStopSchedule(stop);
+    } catch (e) {
+        if (_currentStop !== stop) return;
+        if (e?.status !== 404) {
+            _stopFailed = true;
+            stopPanelBody.innerHTML = '<div class="side-panel-empty">Erro ao carregar horário <button class="retry-btn" data-action="retry-stop">↻ Retry</button></div>';
+            clearTimeout(_stopRetryTimer);
+            _stopRetryTimer = setTimeout(() => {
+                _stopRetryTimer = null;
+                if (_currentStop === stop) fetchStopArrivals(stop, true);
+            }, retryDelay(_stopRetryAttempt++));
+            return;
+        }
     }
+    if (_currentStop !== stop) return;
+    let realtime = new Map();
+    try {
+        realtime = await fetchRealtime(realtimeQueries(schedule));
+    } catch (e) {}
+    if (_currentStop !== stop) return;
     clearStopRetry();
     renderArrivals(realtime, schedule);
 }
