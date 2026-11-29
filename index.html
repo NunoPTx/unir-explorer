@@ -1443,15 +1443,15 @@ function lineBadgesVis() {
         return `<span class="ib" style="background:${c};color:${isLightHex(c) ? '#111318' : '#fff'}">${esc(l)}</span>`;
     }).join('');
 }
-const mockRow = (cls, dest, time) => `<div class="stop-arrival-row ${cls}"><div class="stop-arrival-badge" style="background:var(--c-blue);color:#111318">1</div><div class="stop-arrival-dest">${dest}</div><div class="stop-arrival-time">${time}</div></div>`;
-const mockStop = `<div class="intro-mock">${mockRow('rt', 'Centro', '21:26')}${mockRow('rt', 'Centro', '21:40')}${mockRow('sched', 'Centro', '21:55')}</div>`;
+const mockRow = (cls, line, dest, time) => `<div class="stop-arrival-row ${cls}"><div class="stop-arrival-badge" style="background:var(--c-blue);color:#fff">${line}</div><div class="stop-arrival-dest">${dest}</div><div class="stop-arrival-time">${time}</div></div>`;
+const mockStop = `<div class="intro-mock">${mockRow('rt', '6010', 'Maia', '21:26')}${mockRow('rt', '5014', 'Gatões', '21:40')}${mockRow('sched', '5013', 'Guifões', '21:55')}</div>`;
 const introSteps = [
     { v: lineBadgesVis, t: 'Mapa de autocarros em tempo real', p: 'Cada ponto no mapa é um autocarro. A cor indica a linha e a seta o sentido de movimento. Toque num para ver a respetiva linha.' },
     { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino e selecione a variente e direção para ver o percurso e as paragens.' },
     { target: '#op-filter', sb: 'open', t: 'Lotes', p: 'Filtre as linhas por lote. Toque novamente no lote ativo para voltar a ver todas.' },
     { target: '#toggle-btn', sb: 'open', t: 'Recolher o painel', p: 'Esconda ou mostre o painel para ver o mapa inteiro.' },
     { target: '#stops-btn', sb: 'close', t: 'Paragens', p: 'Mostra todas as paragens. Toque numa para ver as próximas passagens.' },
-    { v: mockStop, t: 'Horários e tempo real', p: 'Os horários a verde são previsões em tempo real. Os horários a cinzento são o planeado.' },
+    { v: mockStop, t: 'Horários e tempo real', p: 'Os horários a verde são previsões em tempo real. Os horários a cinzento são os planeados.' },
     { target: '#gps-btn', sb: 'close', t: 'A sua localização', p: 'Centra o mapa onde você está.' }
 ];
 let introIdx = 0, introSidebarCollapsed = false;
