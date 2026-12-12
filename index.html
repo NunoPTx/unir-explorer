@@ -526,11 +526,10 @@ document.getElementById('gps-btn').addEventListener('click', () => {
     else alert('A aguardar sinal GPS...');
 });
 const PROXY_BASE = 'https://unir-proxy.nunoptx.workers.dev'.replace(/\/+$/, '');
-const API_OPERATOR = 'unir';
 const normalize = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const noCacheFetch = (url, opts = {}) => fetch(url, { cache: 'no-store', ...opts });
-const api = (path, params = {}) => { const u = new URL(PROXY_BASE + path); u.searchParams.set('operator', API_OPERATOR); for (const [k,v] of Object.entries(params)) if (v !== undefined && v !== null) u.searchParams.set(k, v); return u.toString(); };
+const api = (path, params = {}) => { const u = new URL(PROXY_BASE + path); for (const [k,v] of Object.entries(params)) if (v !== undefined && v !== null) u.searchParams.set(k, v); return u.toString(); };
 const CACHE_TTL = {
     routesList: 6 * 60 * 60 * 1000,
     routeShape: 24 * 60 * 60 * 1000,
@@ -1287,7 +1286,7 @@ async function updateBuses() {
     try {
         let data;
         try {
-            const r = await noCacheFetch(`${PROXY_BASE}/vehicles/unir`, { signal: AbortSignal.timeout(5000) });
+            const r = await noCacheFetch(`${PROXY_BASE}/vehicles`, { signal: AbortSignal.timeout(5000) });
             if (r.ok) {
                 const json = await r.json();
                 const items = json.vehicles || [];
