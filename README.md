@@ -4,10 +4,6 @@ UNIR bus network explorer with routes, stops, real and scheduled arrival times a
 
 **URL:** https://unir-explorer.pages.dev/
 
-## Content
-
-- `index.html` — main app
-
 ### Disclaimer
 
 As UNIR is divided into 5 lots, each operator is responsible for its own data.
