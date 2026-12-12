@@ -11,4 +11,4 @@ UNIR bus network explorer with routes, stops, real and scheduled arrival times a
 ### Disclaimer
 
 As UNIR is divided into 5 lots, each operator is responsible for its own data.
-Because of that, live positions and arrival times are limited and very inconsistent.
+Because of that, live positions and real arrival times are limited and very inconsistent.
