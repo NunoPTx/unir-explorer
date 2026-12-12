@@ -225,13 +225,19 @@
         .direction-vbtn { flex: 1 1 auto; }
         .bus-wrapper { position: relative; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
         .bus-dot {
-            min-width: 17px; width: auto; max-width: 34px; height: 17px; padding: 0 2px;
+            height: 22px; padding: 0 8px 0 5px; gap: 5px;
             display: flex; align-items: center; justify-content: center;
-            border-radius: 10px; border: 1.5px solid white;
-            box-shadow: 0 0 4px rgba(0,0,0,0.6); z-index: 2;
-            background-color: var(--bus-color); color: var(--bus-text, #fff);
-            font-size: 8px; line-height: 1; font-weight: 800; white-space: nowrap;
+            border-radius: 11px; border: 1px solid rgba(255,255,255,0.18); flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5); z-index: 2;
+            background-color: var(--panel); color: var(--text);
+            font-size: 11px; line-height: 1; font-weight: 700; white-space: nowrap;
+            font-variant-numeric: tabular-nums; letter-spacing: 0.2px;
             box-sizing: border-box;
+        }
+        .bus-dot::before {
+            content: ''; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+            background-color: var(--bus-color);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
         }
         .leaflet-marker-icon { transition: none !important; }
         .side-panel {
