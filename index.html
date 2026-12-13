@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <title>UNIR - Rede de Autocarros</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css" />
     <style>
         :root {
             --bg:      #111318;
@@ -131,14 +131,16 @@
             transition: left 0.25s;
         }
         #toggle-btn.open { left: 370px; }
+        .centered-glyph { display: block; line-height: 1; transform: translateY(-1px); }
         #map { flex: 1; height: 100vh; background: #111; }
         @media (max-width: 768px) {
             body { position: relative; overflow: visible; }
             html, body { height: 100dvh; max-height: 100dvh; }
             #map { width: 100vw; height: 100dvh; overflow: hidden; }
-            #sidebar { position: absolute; top: 0; left: 0; bottom: 0; height: 100dvh; z-index: 1500; min-width: 0; }
+            #sidebar { position: absolute; top: 0; left: 0; bottom: 0; height: 100dvh; z-index: 1500; }
             #toggle-btn { width: 42px; height: 42px; font-size: 24px; }
             :root { --panel-w: min(360px, 85vw); }
+            #sidebar { min-width: 0; }
             #toggle-btn.open { left: calc(var(--panel-w) + min(8px, (100vw - var(--panel-w) - 42px) / 2)); }
             .bus-wrapper { transform: scale(0.9); }
             body.sidebar-open .side-panel,
@@ -346,7 +348,7 @@
     </style>
 </head>
 <body class="sidebar-open">
-<button id="toggle-btn" class="open">&#8249;</button>
+<button id="toggle-btn" class="open"><span class="centered-glyph">&#8249;</span></button>
 <div id="sidebar">
     <div id="sidebar-header">
         <div class="logo-mark" id="logo-mark"></div>
@@ -354,7 +356,7 @@
             <h1>UNIR</h1>
             <p id="route-count">Linhas</p>
         </div>
-        <button id="help-btn" title="Ajuda">?</button>
+        <button id="help-btn" title="Ajuda"><span class="centered-glyph">?</span></button>
     </div>
     <div id="search-wrap">
         <input id="search" type="text" placeholder="Escolha uma linha ou destino">
@@ -431,7 +433,7 @@
         <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
     </svg>
 </div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet-global.js"></script>
 <script>
 document.getElementById('logo-mark').innerHTML = '<img src="https://cdn.bndlyr.com/s3hshyt57djjkfbu/_assets/favicon_4.png" alt="UNIR">';
 const toggleBtn     = document.getElementById('toggle-btn');
@@ -451,7 +453,7 @@ function setSidebar(collapsed) {
     sidebar.classList.toggle('collapsed', collapsed);
     toggleBtn.classList.toggle('open', !collapsed);
     document.body.classList.toggle('sidebar-open', !collapsed);
-    toggleBtn.textContent = collapsed ? '›' : '‹';
+    toggleBtn.querySelector('.centered-glyph').textContent = collapsed ? '›' : '‹';
     busPanel.classList.toggle('sidebar-closed', collapsed);
     stopPanel.classList.toggle('sidebar-closed', collapsed);
 }
@@ -465,8 +467,8 @@ function getBusColor(line, routeId = '') {
     if (mapped) return `#${String(mapped).replace(/^#/, '')}`;
     return '#ffffff';
 }
-const map = L.map('map', { center: [41.157, -8.585], zoom: 13, minZoom: 10, zoomControl: false, renderer: L.canvas({ tolerance: 11 }) });
-L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=fede03a2-c7f6-4c7f-a524-d51e37c2017c', {
+const map = new L.LeafletMap('map', { center: [41.157, -8.585], zoom: 13, minZoom: 10, zoomControl: false, renderer: new L.Canvas({ tolerance: 11 }) });
+new L.TileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=fede03a2-c7f6-4c7f-a524-d51e37c2017c', {
     attribution: '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 20
 }).addTo(map);
@@ -512,9 +514,9 @@ map.on('zoomend',   () => { isZooming = false; });
 map.on('locationfound', (e) => {
     userPos = e.latlng;
     if (!userMarker) {
-        userMarker = L.marker(userPos, {
+        userMarker = new L.Marker(userPos, {
             zIndexOffset: 1000,
-            icon: L.divIcon({ className: 'user-location-marker', html: '<svg class="user-person" viewBox="3 2 18 20"><circle cx="12" cy="7" r="4" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2;stroke-linejoin:round"/></svg>', iconSize: [21, 21], iconAnchor: [10, 10] })
+            icon: new L.DivIcon({ className: 'user-location-marker', html: '<svg class="user-person" viewBox="3 2 18 20"><circle cx="12" cy="7" r="4" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" style="fill:#06d6a0;stroke:#fff;stroke-width:1.2;stroke-linejoin:round"/></svg>', iconSize: [21, 21], iconAnchor: [10, 10] })
         }).addTo(map);
     } else {
         userMarker.setLatLng(userPos);
@@ -789,8 +791,11 @@ function mergeArrivals(realtime, schedule) {
     return rows.sort((a, b) => a.secs - b.secs || (a.type === 'rt' ? 0 : 1) - (b.type === 'rt' ? 0 : 1));
 }
 function clockText(secs) {
-    const minutes = ((Math.floor(secs / 60) % 1440) + 1440) % 1440;
-    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const now = lisbonClock().secs;
+    let diff = secs - now;
+    if (diff < -43200) diff += 86400;
+    const minutes = Math.max(0, Math.ceil(diff / 60));
+    return minutes === 0 ? 'A chegar' : `${minutes} min`;
 }
 async function fetchStopArrivals(stop, silent = false) {
     if (!silent) {
@@ -1097,7 +1102,7 @@ function updateBusPanel() {
     });
 }
 function makeStopMarker(stop, { radius, fillColor, weight = 2, color = '#fff' }) {
-    const marker = L.circleMarker([stop.lat, stop.lng], { radius, color, weight, fillColor, fillOpacity: 1, interactive: true })
+    const marker = new L.CircleMarker([stop.lat, stop.lng], { radius, color, weight, fillColor, fillOpacity: 1, interactive: true })
         .bindTooltip(stop.name, { direction: 'top' })
         .addTo(map);
     marker.on('click', (e) => { L.DomEvent.stopPropagation(e); openStopPanel(stop); });
@@ -1158,7 +1163,7 @@ function selectLine(line) {
         const b = document.createElement('button');
         b.className = 'vbtn route-variant-btn' + (i === 0 ? ' active' : '');
         b.style.setProperty('--vbtn-color', getBusColor(line, route.id));
-        b.textContent = `${route.id.split(':').slice(3).join(':') || i + 1} · ${route.name || route.id}`;
+        b.textContent = route.name || route.id;
         b.title = route.id;
         b.addEventListener('click', () => {
             variantRow.querySelectorAll('.vbtn').forEach(x => x.classList.remove('active'));
@@ -1172,7 +1177,7 @@ function selectLine(line) {
 }
 
 function drawRoutePolyline(coords, color, weight, extra = {}) {
-    currentRouteLayer = L.polyline(coords, { color, weight, opacity: 1, lineJoin: 'round', ...extra }).addTo(map);
+    currentRouteLayer = new L.Polyline(coords, { color, weight, opacity: 1, lineJoin: 'round', ...extra }).addTo(map);
 }
 let routeRequestId = 0;
 function renderRouteStopMarkers(stops, color) {
@@ -1289,7 +1294,7 @@ async function updateBuses() {
             const r = await noCacheFetch(`${PROXY_BASE}/vehicles`, { signal: AbortSignal.timeout(5000) });
             if (r.ok) {
                 const json = await r.json();
-                const items = json.vehicles || [];
+                const items = Array.isArray(json) ? json : (Array.isArray(json?.vehicles) ? json.vehicles : []);
                 if (Array.isArray(items) && items.length) data = items;
             }
         } catch (e) {}
@@ -1327,14 +1332,14 @@ async function updateBuses() {
             const dotLabel = line;
             const textColor = /^(ffffff|fff|ffff00|fcd116)$/i.test(String(color).replace('#', '')) ? '#111' : '#fff';
             const iconHtml = `<div class="bus-wrapper"><div class="bus-dot" style="--bus-color: ${color}; --bus-text: ${textColor}">${dotLabel}</div></div>`;
-            const icon = L.divIcon({ className: 'bus-custom-icon', html: iconHtml, iconSize: [24, 24], iconAnchor: [12, 12] });
+            const icon = new L.DivIcon({ className: 'bus-custom-icon', html: iconHtml, iconSize: [24, 24], iconAnchor: [12, 12] });
             if (marker) {
                 marker._bus = { line, directionId, routeId: resolvedRouteId };
                 marker.setLatLng([lat, lon]);
                 if (marker._iconKey !== iconHtml) { marker.setIcon(icon); marker._iconKey = iconHtml; }
                 if (marker.getPopup().getContent() !== popupContent) marker.setPopupContent(popupContent);
             } else {
-                const m = L.marker([lat, lon], { icon }).addTo(map);
+                const m = new L.Marker([lat, lon], { icon }).addTo(map);
                 m.bindPopup(popupContent);
                 m._bus = { line, directionId, routeId: resolvedRouteId };
                 m._iconKey = iconHtml;
@@ -1449,14 +1454,14 @@ function lineBadgesVis() {
     }).join('');
 }
 const mockRow = (cls, line, dest, time) => `<div class="stop-arrival-row ${cls}"><div class="stop-arrival-badge" style="background:var(--c-blue);color:#fff">${line}</div><div class="stop-arrival-dest">${dest}</div><div class="stop-arrival-time">${time}</div></div>`;
-const mockStop = `<div class="intro-mock">${mockRow('rt', '6010', 'Maia', '21:26')}${mockRow('rt', '5014', 'Gatões', '21:40')}${mockRow('sched', '5013', 'Guifões', '21:55')}</div>`;
+const mockStop = `<div class="intro-mock">${mockRow('rt', '6010', 'Maia', 'A chegar')}${mockRow('rt', '5014', 'Gatões', '4 min')}${mockRow('sched', '5013', 'Guifões', '9 min')}</div>`;
 const introSteps = [
     { v: lineBadgesVis, t: 'Mapa de autocarros em tempo real', p: 'Cada ponto no mapa é um autocarro. A cor indica a linha e a seta o sentido de movimento. Toque num para ver a respetiva linha.' },
-    { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino e selecione a variente e direção para ver o percurso e as paragens.' },
-    { target: '#op-filter', sb: 'open', t: 'Lotes', p: 'Filtre as linhas por lote. Toque novamente no lote ativo para voltar a ver todas.' },
+    { target: '#search-wrap', sb: 'open', t: 'Pesquisar linhas', p: 'Procure por linha ou destino e selecione a variante e direção para ver o percurso e as paragens.' },
+    { target: '#op-filter', sb: 'open', t: 'Filtrar por lotes', p: 'Toque num lote (Lote 1, ..., Lote 5) para ver só as linhas desse lote. Toque outra vez no mesmo lote para voltar a mostrar todas.' },
     { target: '#toggle-btn', sb: 'open', t: 'Recolher o painel', p: 'Esconda ou mostre o painel para ver o mapa inteiro.' },
-    { target: '#stops-btn', sb: 'close', t: 'Paragens', p: 'Mostra todas as paragens. Toque numa para ver as próximas passagens.' },
-    { v: mockStop, t: 'Horários e tempo real', p: 'Os horários a verde são previsões em tempo real. Os horários a cinzento são os planeados.' },
+    { target: '#stops-btn', sb: 'close', t: 'Paragens', p: 'Mostra todas as paragens no mapa. Toque numa para ver as próximas passagens.' },
+    { v: mockStop, t: 'Tempos marcados e reais na paragem', p: 'Ao Selecionar numa paragem, vai-se abrir a lista das próximas passagens, com os tempos previstos para cada autocarro. Os tempos a verde são previsões em tempo real. Os tempos a cinzento são os planeados.' },
     { target: '#gps-btn', sb: 'close', t: 'A sua localização', p: 'Centra o mapa onde você está.' }
 ];
 let introIdx = 0, introSidebarCollapsed = false;
